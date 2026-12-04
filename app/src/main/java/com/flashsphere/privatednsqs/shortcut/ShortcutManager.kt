@@ -107,10 +107,13 @@ class ShortcutManager @Inject constructor(
 
         if (launcherIconManager.iconVisibleFlow.value) {
             runCatching { ShortcutManagerCompat.setDynamicShortcuts(context, dynamicShortcuts) }
+                .onFailure { Timber.e(it) }
         }
         // pinned shortcuts can be updated regardless of launcher icon visibility
         runCatching { ShortcutManagerCompat.updateShortcuts(context, pinnedShortcuts) }
+            .onFailure { Timber.e(it) }
         runCatching { ShortcutManagerCompat.disableShortcuts(context, currentPinnedShortcuts.toList(), "") }
+            .onFailure { Timber.e(it) }
     }
 
     private suspend fun processShortcut(
@@ -184,10 +187,12 @@ class ShortcutManager @Inject constructor(
             )
         }
         runCatching { ShortcutManagerCompat.updateShortcuts(context, shortcuts) }
+            .onFailure { Timber.e(it) }
     }
 
     private fun requestPinShortcut(shortcut: ShortcutInfoCompat) {
         runCatching { ShortcutManagerCompat.requestPinShortcut(context, shortcut, null) }
+            .onFailure { Timber.e(it) }
     }
 
     fun disableShortcut(dnsProvider: DnsProvider) {
@@ -204,7 +209,9 @@ class ShortcutManager @Inject constructor(
         }
 
         runCatching { ShortcutManagerCompat.removeDynamicShortcuts(context, dynamicShortcutIds) }
+            .onFailure { Timber.e(it) }
         runCatching { ShortcutManagerCompat.disableShortcuts(context, pinnedShortcutIds, "") }
+            .onFailure { Timber.e(it) }
     }
 
     companion object {

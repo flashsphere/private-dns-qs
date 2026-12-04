@@ -42,7 +42,7 @@ object ShizukuUtils {
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                runCatching {
+                return runCatching {
                     // Android 14 r29
                     permissionManager.grantRuntimePermission(
                         packageName,
@@ -50,7 +50,6 @@ object ShizukuUtils {
                         context.deviceId,
                         userId
                     )
-                    return true
                 }.onFailure {
                     Timber.w(it, "Grant permission using Android 14 r29 API failed")
                 }.recoverCatching {
@@ -61,16 +60,14 @@ object ShizukuUtils {
                         "default:" + Context.DEVICE_ID_DEFAULT,
                         userId
                     )
-                    return true
                 }.onFailure {
                     Timber.w(it, "Grant permission using Android 14 r50 API failed")
-                }
+                }.isSuccess
             }
         } else {
-            runCatching {
+            return runCatching {
                 getPackageManager().grantRuntimePermission(packageName, permissionName, userId)
-                return true
-            }
+            }.isSuccess
         }
         return false
     }

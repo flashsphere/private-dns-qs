@@ -196,6 +196,6 @@ class SettingsRepository @Inject constructor(
                     add(DnsConfiguration.On(it.hostname, it.label, it.icon))
                 }
             }
-        }.onEmpty { emptyList<DnsConfiguration>() }
+        }.onEmpty { emit(emptyList()) }
     }
 }
