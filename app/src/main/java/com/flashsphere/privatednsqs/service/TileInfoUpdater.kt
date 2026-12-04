@@ -95,7 +95,7 @@ class SamsungTileInfoUpdater(
         fun isApplicable(): Boolean {
             return Build.MANUFACTURER.equals("samsung", ignoreCase = true) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
-                    getOneUiVersion() >= ONE_UI_8_5
+                    getOneUiVersion() == ONE_UI_8_5
         }
 
         private fun getOneUiVersion(): Int {
