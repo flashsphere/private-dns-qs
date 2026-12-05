@@ -1,0 +1,28 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <!-- Top button -->
+  <path
+      android:pathData="M400,100h160v60H400z M440,40h80v60H440z"
+      android:fillColor="#000"/>
+  <!-- Top-right pusher -->
+  <path
+      android:pathData="M660,220l42,-42 56,56 -42,42z"
+      android:fillColor="#000"/>
+  <!-- Outer circle body -->
+  <path
+      android:pathData="M480,880q-150,0 -255,-105T120,520q0,-150 105,-255T480,160q150,0 255,105T840,520q0,150 -105,255T480,880ZM480,800q117,0 198.5,-81.5T760,520q0,-117 -81.5,-198.5T480,240q-117,0 -198.5,81.5T200,520q0,117 81.5,198.5T480,800Z"
+      android:fillColor="#000"/>
+  <!-- Filled upper-right quarter (pie slice) -->
+  <path
+      android:pathData="M480,520 L480,280 A240,240 0 0,1 720,520 Z"
+      android:fillColor="#000"/>
+  <!-- Clock hands -->
+  <path
+      android:pathData="M480,520v-180 M480,520h180"
+      android:strokeWidth="40"
+      android:strokeColor="#000"
+      android:strokeLineCap="round"/>
+</vector>

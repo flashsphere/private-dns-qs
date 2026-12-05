@@ -77,6 +77,7 @@ class MainViewModel @Inject constructor(
     val requireUnlockStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.REQUIRE_UNLOCK)
     val showInTileTitleStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.SHOW_IN_TILE_TITLE)
     val dnsAutoAsInactiveTileStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.DNS_AUTO_AS_INACTIVE_TILE)
+    val showTemporaryDnsStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.SHOW_TEMPORARY_DNS)
 
     init {
         settingsRepository.getDnsProvidersFlow()
@@ -116,6 +117,10 @@ class MainViewModel @Inject constructor(
 
     fun updateDnsAutoAsInactiveTile(checked: Boolean) {
         viewModelScope.launch { settingsRepository.updateDnsAutoAsInactiveTile(checked) }
+    }
+
+    fun updateShowTemporaryDns(checked: Boolean) {
+        viewModelScope.launch { settingsRepository.updateShowTemporaryDns(checked) }
     }
 
     fun showSnackbarMessage(message: SnackbarMessage) {

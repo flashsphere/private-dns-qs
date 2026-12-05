@@ -58,4 +58,19 @@
     <string name="add_dns_provider">Dodaj dostawcę DNS</string>
     <string name="app_shortcuts">Skróty aplikacji</string>
     <string name="launcher_icon_no_app_shortcuts">Skróty aplikacji nie są dostępne jeśli ikona aplikacji jest wyłączona. Nadal możesz przypiąć skróty do ekranu głównego.\nAby włączyć skróty aplikacji, należy przywrócić ikonę aplikacji klikając ikonę w prawym góry rogu.</string>
+    <string name="select_duration">Wybierz czas trwania</string>
+    <string name="duration_1_min">1 min</string>
+    <string name="duration_5_min">5 min</string>
+    <string name="duration_15_min">15 min</string>
+    <string name="duration_30_min">30 min</string>
+    <string name="duration_1_h">1 h</string>
+    <string name="duration_2_h">2 h</string>
+    <string name="duration_4_h">4 h</string>
+    <string name="duration_8_h">8 h</string>
+    <string name="duration_12_h">12 h</string>
+    <string name="duration_custom">Własny czas trwania</string>
+    <string name="temporary_dns">Tymczasowy DNS</string>
+    <string name="show_temporary_dns">Pokaż wybór tymczasowego DNS</string>
+    <string name="returning_to_prefix">Powrót do</string>
+    <string name="returning_to_suffix">za %1$s</string>
 </resources>

@@ -3,6 +3,7 @@ package com.flashsphere.privatednsqs.viewmodel
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.repository.SettingsRepository
 import com.flashsphere.privatednsqs.util.DnsConfiguration
 import com.flashsphere.privatednsqs.util.PrivateDns
@@ -18,6 +19,11 @@ class SelectDnsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val dnsConfigs = mutableStateListOf<DnsConfiguration>()
+    val showTemporaryDns = settingsRepository.getStateFlow(
+        viewModelScope,
+        PreferenceKeys.SHOW_TEMPORARY_DNS,
+    )
+    val temporaryDnsState = privateDns.temporaryDnsState
 
     init {
         settingsRepository.getEnabledDnsConfigurationsFlow()
@@ -38,5 +44,9 @@ class SelectDnsViewModel @Inject constructor(
 
     fun selectDns(dnsConfig: DnsConfiguration) {
         privateDns.setDnsConfig(dnsConfig)
+    }
+
+    fun selectTemporaryDns(dnsConfig: DnsConfiguration, durationMillis: Long) {
+        privateDns.setTemporaryDnsConfig(dnsConfig, durationMillis, dnsConfigs)
     }
 }

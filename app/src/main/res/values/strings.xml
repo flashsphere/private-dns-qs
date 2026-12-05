@@ -60,4 +60,19 @@
     <string name="launcher_icon_no_app_shortcuts">App shortcuts are not available while the launcher icon is disabled. You can still pin shortcuts to your home screen.\nTo enable app shortcuts, enable the launcher icon by tapping the icon in the top-right corner.</string>
     <string name="shortcut_limit_warning" tools:ignore="PluralsCandidate">Most launchers display a maximum of %1$d shortcuts. Currently selected: %2$d.</string>
     <string name="help">Help</string>
+    <string name="select_duration">Select duration</string>
+    <string name="duration_1_min">1 min</string>
+    <string name="duration_5_min">5 min</string>
+    <string name="duration_15_min">15 min</string>
+    <string name="duration_30_min">30 min</string>
+    <string name="duration_1_h">1 h</string>
+    <string name="duration_2_h">2 h</string>
+    <string name="duration_4_h">4 h</string>
+    <string name="duration_8_h">8 h</string>
+    <string name="duration_12_h">12 h</string>
+    <string name="duration_custom">Custom duration</string>
+    <string name="temporary_dns">Temporary DNS</string>
+    <string name="show_temporary_dns">Show temporary DNS selection</string>
+    <string name="returning_to_prefix">Returning to</string>
+    <string name="returning_to_suffix">in %1$s</string>
 </resources>
