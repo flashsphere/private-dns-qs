@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlin.time.Duration.Companion.milliseconds
 
 data class TemporaryDnsState(
     val previousConfig: DnsConfiguration,
@@ -120,7 +121,7 @@ class PrivateDns @Inject constructor(
         temporaryDnsJob?.cancel()
         scheduledEndTime = endTime
         temporaryDnsJob = applicationScope.launch {
-            delay(delayMillis)
+            delay(delayMillis.milliseconds)
             revertTemporaryDnsInternal(force = true)
         }
     }

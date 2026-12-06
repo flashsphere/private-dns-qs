@@ -114,10 +114,6 @@ class SettingsRepository @Inject constructor(
         return update(PreferenceKeys.DNS_AUTO_AS_INACTIVE_TILE, value)
     }
 
-    suspend fun getShowTemporaryDns(): Boolean {
-        return dataStore.get(PreferenceKeys.SHOW_TEMPORARY_DNS)
-    }
-
     suspend fun updateShowTemporaryDns(value: Boolean) {
         return update(PreferenceKeys.SHOW_TEMPORARY_DNS, value)
     }

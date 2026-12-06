@@ -32,6 +32,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import com.flashsphere.privatednsqs.util.iconsDir
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 
 @Composable
@@ -119,11 +121,11 @@ private fun SelectDnsDialogContent(
     }
 
     var durationDialogItem by remember { mutableStateOf<DnsConfiguration?>(null) }
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(temporaryDnsState) {
         while (temporaryDnsState != null) {
-            delay(1000)
+            delay(1000.milliseconds)
             now = System.currentTimeMillis()
         }
     }
