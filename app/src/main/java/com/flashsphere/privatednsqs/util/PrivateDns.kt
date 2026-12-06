@@ -1,15 +1,20 @@
 package com.flashsphere.privatednsqs.util
 
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_MODE
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_SPECIFIER
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.datastore.get
+import com.flashsphere.privatednsqs.receiver.TemporaryDnsReceiver
 import com.flashsphere.privatednsqs.repository.SettingsRepository
 import com.flashsphere.privatednsqs.repository.resolveDnsConfiguration
 import com.flashsphere.privatednsqs.service.TemporaryDnsService
@@ -124,6 +129,39 @@ class PrivateDns @Inject constructor(
             delay(delayMillis.milliseconds)
             revertTemporaryDnsInternal(force = true)
         }
+        scheduleAlarm(endTime)
+    }
+
+    private fun scheduleAlarm(endTime: Long) {
+        val alarmManager = runCatching { context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager }.getOrNull() ?: return
+        val intent = Intent(context, TemporaryDnsReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context, 1002, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endTime, pendingIntent)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, endTime, pendingIntent)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun cancelAlarm() {
+        val alarmManager = runCatching { context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager }.getOrNull() ?: return
+        val intent = Intent(context, TemporaryDnsReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context, 1002, intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pendingIntent != null) {
+            try {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            } catch (_: Exception) {}
+        }
     }
 
     private suspend fun revertTemporaryDnsInternal(force: Boolean = false) {
@@ -161,6 +199,7 @@ class PrivateDns @Inject constructor(
         _temporaryDnsState.value = null
         settingsRepository?.updateTempDnsEndTime(0L)
         TemporaryDnsService.stop(context)
+        cancelAlarm()
     }
 
     fun hasPermission(): Boolean {
