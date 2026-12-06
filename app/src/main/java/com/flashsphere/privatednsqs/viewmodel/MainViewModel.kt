@@ -137,9 +137,7 @@ class MainViewModel @Inject constructor(
 
     fun validateDnsProvider(hostname: String): Boolean {
         val trimmedHost = hostname.trim()
-        if (trimmedHost.isEmpty()) return true
-
-        return !dnsProviders.any { it.hostname.equals(trimmedHost, true) }
+        return trimmedHost.isEmpty() || !dnsProviders.any { it.hostname.equals(trimmedHost, true) }
     }
 
     fun addDnsProvider(hostname: String, label: String? = null, iconFile: File? = null) {

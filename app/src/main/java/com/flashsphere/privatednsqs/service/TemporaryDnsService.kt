@@ -27,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 @AndroidEntryPoint
 class TemporaryDnsService : Service() {
@@ -118,7 +119,7 @@ class TemporaryDnsService : Service() {
                 val remainingMs = info.endTimeMillis - System.currentTimeMillis()
                 val timeString = formatRemainingTime(remainingMs)
                 updateNotification(info, timeString)
-                delay(1000L)
+                delay(1000L.milliseconds)
             }
         }
     }
