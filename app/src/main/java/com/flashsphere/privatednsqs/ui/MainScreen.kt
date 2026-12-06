@@ -100,6 +100,8 @@ fun MainScreen(
         onShowInTileTitleClick = viewModel::updateShowInTileTitle,
         dnsAutoAsInactiveTileStateFlow = viewModel.dnsAutoAsInactiveTileStateFlow,
         onDnsAutoAsInactiveTileClick = viewModel::updateDnsAutoAsInactiveTile,
+        showTemporaryDnsStateFlow = viewModel.showTemporaryDnsStateFlow,
+        onShowTemporaryDnsClick = viewModel::updateShowTemporaryDns,
         showAppInfo = showAppInfo,
         showMoreInfo = showMoreInfo,
         requestAddTile = requestAddTile,
@@ -138,6 +140,8 @@ private fun MainScreen(
     onShowInTileTitleClick: (checked: Boolean) -> Unit,
     dnsAutoAsInactiveTileStateFlow: StateFlow<Boolean>,
     onDnsAutoAsInactiveTileClick: (checked: Boolean) -> Unit,
+    showTemporaryDnsStateFlow: StateFlow<Boolean>,
+    onShowTemporaryDnsClick: (checked: Boolean) -> Unit,
     showAppInfo: () -> Unit,
     showMoreInfo: () -> Unit,
     requestAddTile: () -> Unit,
@@ -304,6 +308,11 @@ private fun MainScreen(
                             onClick = onDnsAutoAsInactiveTileClick,
                             label = stringResource(R.string.dns_auto_as_inactive_tile)
                         )
+                        DnsModeItem(
+                            state = showTemporaryDnsStateFlow,
+                            onClick = onShowTemporaryDnsClick,
+                            label = stringResource(R.string.show_temporary_dns)
+                        )
                         FilledTonalButton(
                             modifier = Modifier.animateItem().padding(horizontal = 4.dp),
                             onClick = configureAppShortcuts,
@@ -367,6 +376,7 @@ private fun MainScreenPreview() {
     val requireUnlock = remember { MutableStateFlow(false) }
     val showInTileTitleStateFlow = remember { MutableStateFlow(false) }
     val dnsAutoAsInactiveTile = remember { MutableStateFlow(false) }
+    val showTemporaryDnsStateFlow = remember { MutableStateFlow(true) }
 
     MainScreen(
         openHelpDialogFlow = openHelpDialogFlow,
@@ -392,6 +402,8 @@ private fun MainScreenPreview() {
         onShowInTileTitleClick = { showInTileTitleStateFlow.value = it },
         dnsAutoAsInactiveTileStateFlow = dnsAutoAsInactiveTile,
         onDnsAutoAsInactiveTileClick = { dnsAutoAsInactiveTile.value = it },
+        showTemporaryDnsStateFlow = showTemporaryDnsStateFlow,
+        onShowTemporaryDnsClick = { showTemporaryDnsStateFlow.value = it },
         showAppInfo = {},
         showMoreInfo = {},
         requestAddTile = {},

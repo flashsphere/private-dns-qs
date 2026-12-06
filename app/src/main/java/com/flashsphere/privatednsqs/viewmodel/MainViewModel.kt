@@ -77,6 +77,7 @@ class MainViewModel @Inject constructor(
     val requireUnlockStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.REQUIRE_UNLOCK)
     val showInTileTitleStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.SHOW_IN_TILE_TITLE)
     val dnsAutoAsInactiveTileStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.DNS_AUTO_AS_INACTIVE_TILE)
+    val showTemporaryDnsStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.SHOW_TEMPORARY_DNS)
 
     init {
         settingsRepository.getDnsProvidersFlow()
@@ -118,6 +119,10 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.updateDnsAutoAsInactiveTile(checked) }
     }
 
+    fun updateShowTemporaryDns(checked: Boolean) {
+        viewModelScope.launch { settingsRepository.updateShowTemporaryDns(checked) }
+    }
+
     fun showSnackbarMessage(message: SnackbarMessage) {
         viewModelScope.launch {
             // wait until there's at least 1 subscriber before emitting
@@ -132,9 +137,7 @@ class MainViewModel @Inject constructor(
 
     fun validateDnsProvider(hostname: String): Boolean {
         val trimmedHost = hostname.trim()
-        if (trimmedHost.isEmpty()) return true
-
-        return !dnsProviders.any { it.hostname.equals(trimmedHost, true) }
+        return trimmedHost.isEmpty() || !dnsProviders.any { it.hostname.equals(trimmedHost, true) }
     }
 
     fun addDnsProvider(hostname: String, label: String? = null, iconFile: File? = null) {

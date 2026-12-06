@@ -11,6 +11,7 @@ import com.flashsphere.privatednsqs.datastore.get
 import com.flashsphere.privatednsqs.datastore.update
 import com.flashsphere.privatednsqs.hilt.ComputeDispatcher
 import com.flashsphere.privatednsqs.util.DnsConfiguration
+import com.flashsphere.privatednsqs.util.TemporaryDnsState
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,7 +31,7 @@ import timber.log.Timber
 
 @Singleton
 class SettingsRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
+    val dataStore: DataStore<Preferences>,
     private val json: Json,
     @ComputeDispatcher private val computeDispatcher: CoroutineDispatcher,
 ) {
@@ -111,6 +112,41 @@ class SettingsRepository @Inject constructor(
 
     suspend fun updateDnsAutoAsInactiveTile(value: Boolean) {
         return update(PreferenceKeys.DNS_AUTO_AS_INACTIVE_TILE, value)
+    }
+
+    suspend fun updateShowTemporaryDns(value: Boolean) {
+        return update(PreferenceKeys.SHOW_TEMPORARY_DNS, value)
+    }
+
+    suspend fun updateTempDnsEndTime(endTime: Long) {
+        update(PreferenceKeys.TEMP_DNS_END_TIME, endTime)
+    }
+
+    suspend fun updateTempDnsPrevConfig(config: DnsConfiguration) {
+        val value = when (config) {
+            is DnsConfiguration.Off -> "off"
+            is DnsConfiguration.Auto -> "auto"
+            is DnsConfiguration.On -> "on:${config.hostname}"
+        }
+        update(PreferenceKeys.TEMP_DNS_PREV, value)
+    }
+
+    fun getTemporaryDnsStateFlow(coroutineScope: CoroutineScope): StateFlow<TemporaryDnsState?> {
+        return combine(
+            dataStore.data,
+            getEnabledDnsConfigurationsFlow()
+        ) { prefs, configs ->
+            val endTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
+            if (System.currentTimeMillis() >= endTime) return@combine null
+
+            val serialized = prefs.get(PreferenceKeys.TEMP_DNS_PREV)
+            val previousConfig = resolveDnsConfiguration(serialized, configs)
+            TemporaryDnsState(previousConfig, endTime)
+        }.distinctUntilChanged().stateIn(
+            scope = coroutineScope,
+            started = SharingStarted.Eagerly,
+            initialValue = null,
+        )
     }
 
     fun getDnsOffShortcutFlow(): Flow<Boolean> {
@@ -198,4 +234,17 @@ class SettingsRepository @Inject constructor(
             }
         }.onEmpty { emit(emptyList()) }
     }
+}
+
+fun resolveDnsConfiguration(serialized: String, availableConfigs: List<DnsConfiguration>): DnsConfiguration {
+    if (serialized == "off") return DnsConfiguration.Off
+    if (serialized == "auto") return DnsConfiguration.Auto
+    if (serialized.startsWith("on:")) {
+        val hostname = serialized.substringAfter("on:")
+        return availableConfigs.asSequence()
+            .filterIsInstance<DnsConfiguration.On>()
+            .firstOrNull { it.hostname.equals(hostname, ignoreCase = true) }
+            ?: DnsConfiguration.On(hostname = hostname, label = null, icon = null)
+    }
+    return DnsConfiguration.Auto
 }
