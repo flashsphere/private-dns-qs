@@ -23,12 +23,8 @@ object PreferenceKeys {
     val DNS_AUTO_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_auto"), true)
     val DNS_TOGGLE_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_toggle"), true)
 
-    val TEMP_DNS_ACTIVE = PreferenceKey(booleanPreferencesKey("temp_dns_active"), false)
     val TEMP_DNS_END_TIME = PreferenceKey(longPreferencesKey("temp_dns_end_time"), 0L)
-    val TEMP_DNS_PREV_MODE = PreferenceKey(stringPreferencesKey("temp_dns_prev_mode"), "")
-    val TEMP_DNS_PREV_HOSTNAME = PreferenceKey(stringPreferencesKey("temp_dns_prev_hostname"), "")
-    val TEMP_DNS_PREV_LABEL = PreferenceKey(stringPreferencesKey("temp_dns_prev_label"), "")
-    val TEMP_DNS_PREV_ICON = PreferenceKey(stringPreferencesKey("temp_dns_prev_icon"), "")
+    val TEMP_DNS_PREV = PreferenceKey(stringPreferencesKey("temp_dns_prev"), "")
 
     @Deprecated("Not used since migrating to datastore")
     val FIRST_RUN = booleanPreferencesKey("first_run")

@@ -11,6 +11,7 @@ import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_SPECIFIER
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.datastore.get
 import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.repository.resolveDnsConfiguration
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -49,15 +50,12 @@ class PrivateDns @Inject constructor(
         if (settingsRepository != null) {
             applicationScope.launch {
                 settingsRepository.dataStore.data.collect { prefs ->
-                    val active = prefs.get(PreferenceKeys.TEMP_DNS_ACTIVE)
-                    if (active) {
-                        val endTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
-                        val remaining = endTime - System.currentTimeMillis()
-                        if (remaining <= 0) {
-                            revertTemporaryDnsInternal()
-                        } else {
-                            scheduleRevert(remaining, endTime)
-                        }
+                    val endTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
+                    val remaining = endTime - System.currentTimeMillis()
+                    if (remaining > 0) {
+                        scheduleRevert(remaining, endTime)
+                    } else if (endTime > 0L) {
+                        revertTemporaryDnsInternal()
                     } else {
                         temporaryDnsJob?.cancel()
                         scheduledEndTime = 0L
@@ -79,20 +77,12 @@ class PrivateDns @Inject constructor(
 
     private suspend fun revertTemporaryDnsInternal() {
         val prefs = settingsRepository?.dataStore?.data?.first() ?: return
-        val active = prefs.get(PreferenceKeys.TEMP_DNS_ACTIVE)
-        if (!active) return
+        val endTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
+        if (endTime <= 0L || System.currentTimeMillis() < endTime) return
 
-        val mode = prefs.get(PreferenceKeys.TEMP_DNS_PREV_MODE)
-        val hostname = prefs.get(PreferenceKeys.TEMP_DNS_PREV_HOSTNAME)
-        val label = prefs.get(PreferenceKeys.TEMP_DNS_PREV_LABEL).takeIf { it.isNotBlank() }
-        val icon = prefs.get(PreferenceKeys.TEMP_DNS_PREV_ICON).takeIf { it.isNotBlank() }
-
-        val previousConfig = when (mode) {
-            DnsMode.On.value -> DnsConfiguration.On(hostname, label, icon)
-            DnsMode.Auto.value -> DnsConfiguration.Auto
-            DnsMode.Off.value -> DnsConfiguration.Off
-            else -> DnsConfiguration.Auto
-        }
+        val serialized = prefs.get(PreferenceKeys.TEMP_DNS_PREV)
+        val configs = settingsRepository.getEnabledDnsConfigurationsFlow().first()
+        val previousConfig = resolveDnsConfiguration(serialized, configs)
 
         isRevertingTemporary = true
         try {
@@ -104,7 +94,6 @@ class PrivateDns @Inject constructor(
     }
 
     private suspend fun clearTemporaryDnsData() {
-        settingsRepository?.updateTempDnsActive(false)
         settingsRepository?.updateTempDnsEndTime(0L)
         if (settingsRepository == null) {
             _temporaryDnsState.value = null
@@ -120,19 +109,13 @@ class PrivateDns @Inject constructor(
 
         applicationScope.launch {
             val prefs = settingsRepository?.dataStore?.data?.first()
-            val active = prefs?.get(PreferenceKeys.TEMP_DNS_ACTIVE) ?: false
+            val existingEndTime = prefs?.get(PreferenceKeys.TEMP_DNS_END_TIME) ?: 0L
+            val active = existingEndTime > System.currentTimeMillis()
 
-            val previousConfig = if (active) {
-                val mode = prefs.get(PreferenceKeys.TEMP_DNS_PREV_MODE)
-                val hostname = prefs.get(PreferenceKeys.TEMP_DNS_PREV_HOSTNAME)
-                val label = prefs.get(PreferenceKeys.TEMP_DNS_PREV_LABEL).takeIf { it.isNotBlank() }
-                val icon = prefs.get(PreferenceKeys.TEMP_DNS_PREV_ICON).takeIf { it.isNotBlank() }
-                when (mode) {
-                    DnsMode.On.value -> DnsConfiguration.On(hostname, label, icon)
-                    DnsMode.Auto.value -> DnsConfiguration.Auto
-                    DnsMode.Off.value -> DnsConfiguration.Off
-                    else -> DnsConfiguration.Auto
-                }
+            val previousConfig = if (active && prefs != null) {
+                val serialized = prefs.get(PreferenceKeys.TEMP_DNS_PREV)
+                val enabledConfigs = settingsRepository.getEnabledDnsConfigurationsFlow().first()
+                resolveDnsConfiguration(serialized, enabledConfigs)
             } else {
                 val config = getCurrentDnsConfig(configs)
                 settingsRepository?.updateTempDnsPrevConfig(config)
@@ -140,7 +123,6 @@ class PrivateDns @Inject constructor(
             }
 
             settingsRepository?.updateTempDnsEndTime(endTime)
-            settingsRepository?.updateTempDnsActive(true)
 
             if (settingsRepository == null) {
                 if (_temporaryDnsState.value == null) {
