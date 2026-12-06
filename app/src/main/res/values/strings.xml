@@ -75,4 +75,8 @@
     <string name="show_temporary_dns">Show temporary DNS selection</string>
     <string name="returning_to_prefix">Returning to</string>
     <string name="returning_to_suffix">in %1$s</string>
+    <string name="revert_now">Revert now</string>
+    <string name="cancel_timer">Cancel timer</string>
+    <string name="temporary_dns_header">Temporary DNS \"%1$s\"</string>
+    <string name="notification_body">returning to \"%1$s\" in %2$s</string>
 </resources>
