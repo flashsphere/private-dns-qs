@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 data class TemporaryDnsState(
     val previousConfig: DnsConfiguration,
@@ -147,17 +148,18 @@ class PrivateDns @Inject constructor(
     }
 
     suspend fun cancelTimerOnly() {
-        clearTemporaryDnsData()
+        scheduledEndTime = 0L
         temporaryDnsJob?.cancel()
         temporaryDnsJob = null
+        _temporaryDnsState.value = null
+        clearTemporaryDnsData()
     }
 
     private suspend fun clearTemporaryDnsData() {
+        scheduledEndTime = 0L
+        _temporaryDnsState.value = null
         settingsRepository?.updateTempDnsEndTime(0L)
         TemporaryDnsService.stop(context)
-        if (settingsRepository == null) {
-            _temporaryDnsState.value = null
-        }
     }
 
     fun hasPermission(): Boolean {
@@ -167,36 +169,38 @@ class PrivateDns @Inject constructor(
     fun setTemporaryDnsConfig(dnsConfig: DnsConfiguration, durationMillis: Long, configs: List<DnsConfiguration>) {
         val endTime = System.currentTimeMillis() + durationMillis
 
+        val repo = settingsRepository
+        val actualConfigs = if (configs.isEmpty() && repo != null) {
+            runCatching {
+                runBlocking { repo.getEnabledDnsConfigurationsFlow().first() }
+            }.getOrDefault(configs)
+        } else {
+            configs
+        }
+
+        val currentSystemConfig = getCurrentDnsConfig(actualConfigs)
+        val isAlreadyActive = scheduledEndTime > System.currentTimeMillis() || _temporaryDnsState.value != null
+        val existingPrevConfig = _temporaryDnsState.value?.previousConfig
+
         applicationScope.launch {
             val prefs = settingsRepository?.dataStore?.data?.first()
-            val existingEndTime = prefs?.get(PreferenceKeys.TEMP_DNS_END_TIME) ?: 0L
-            val active = existingEndTime > System.currentTimeMillis()
+            val storedEndTime = prefs?.get(PreferenceKeys.TEMP_DNS_END_TIME) ?: 0L
+            val isStoredActive = storedEndTime > System.currentTimeMillis()
 
-            val actualConfigs = if (configs.isEmpty() && settingsRepository != null) {
-                settingsRepository.getEnabledDnsConfigurationsFlow().first()
-            } else {
-                configs
-            }
-
-            val previousConfig = if (active && prefs != null) {
+            val previousConfig = if (isAlreadyActive && existingPrevConfig != null) {
+                existingPrevConfig
+            } else if (isStoredActive && prefs != null) {
                 val serialized = prefs.get(PreferenceKeys.TEMP_DNS_PREV)
                 val enabledConfigs = settingsRepository.getEnabledDnsConfigurationsFlow().first()
                 resolveDnsConfiguration(serialized, enabledConfigs)
             } else {
-                val config = getCurrentDnsConfig(actualConfigs)
-                settingsRepository?.updateTempDnsPrevConfig(config)
-                config
+                currentSystemConfig
             }
 
+            settingsRepository?.updateTempDnsPrevConfig(previousConfig)
             settingsRepository?.updateTempDnsEndTime(endTime)
 
-            if (settingsRepository == null) {
-                if (_temporaryDnsState.value == null) {
-                    _temporaryDnsState.value = TemporaryDnsState(previousConfig, endTime)
-                } else {
-                    _temporaryDnsState.value = _temporaryDnsState.value?.copy(endTimeMillis = endTime)
-                }
-            }
+            _temporaryDnsState.value = TemporaryDnsState(previousConfig, endTime)
         }
 
         isSettingTemporary = true
@@ -249,6 +253,8 @@ class PrivateDns @Inject constructor(
         if (!isRevertingTemporary && !isSettingTemporary) {
             temporaryDnsJob?.cancel()
             temporaryDnsJob = null
+            scheduledEndTime = 0L
+            _temporaryDnsState.value = null
             applicationScope.launch {
                 clearTemporaryDnsData()
             }
