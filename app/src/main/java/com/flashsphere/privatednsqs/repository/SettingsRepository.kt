@@ -11,7 +11,6 @@ import com.flashsphere.privatednsqs.datastore.get
 import com.flashsphere.privatednsqs.datastore.update
 import com.flashsphere.privatednsqs.hilt.ComputeDispatcher
 import com.flashsphere.privatednsqs.util.DnsConfiguration
-import com.flashsphere.privatednsqs.util.DnsMode
 import com.flashsphere.privatednsqs.util.TemporaryDnsState
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -123,39 +122,29 @@ class SettingsRepository @Inject constructor(
         return update(PreferenceKeys.SHOW_TEMPORARY_DNS, value)
     }
 
-    suspend fun updateTempDnsActive(active: Boolean) {
-        update(PreferenceKeys.TEMP_DNS_ACTIVE, active)
-    }
-
     suspend fun updateTempDnsEndTime(endTime: Long) {
         update(PreferenceKeys.TEMP_DNS_END_TIME, endTime)
     }
 
     suspend fun updateTempDnsPrevConfig(config: DnsConfiguration) {
-        update(PreferenceKeys.TEMP_DNS_PREV_MODE, config.mode.value)
-        update(PreferenceKeys.TEMP_DNS_PREV_HOSTNAME, (config as? DnsConfiguration.On)?.hostname.orEmpty())
-        update(PreferenceKeys.TEMP_DNS_PREV_LABEL, (config as? DnsConfiguration.On)?.label.orEmpty())
-        update(PreferenceKeys.TEMP_DNS_PREV_ICON, (config as? DnsConfiguration.On)?.icon.orEmpty())
+        val value = when (config) {
+            is DnsConfiguration.Off -> "off"
+            is DnsConfiguration.Auto -> "auto"
+            is DnsConfiguration.On -> "on:${config.hostname}"
+        }
+        update(PreferenceKeys.TEMP_DNS_PREV, value)
     }
 
     fun getTemporaryDnsStateFlow(coroutineScope: CoroutineScope): StateFlow<TemporaryDnsState?> {
-        return dataStore.data.map { prefs ->
-            val active = prefs[PreferenceKeys.TEMP_DNS_ACTIVE.key] ?: false
-            if (!active) return@map null
-            val endTime = prefs[PreferenceKeys.TEMP_DNS_END_TIME.key] ?: 0L
-            if (System.currentTimeMillis() >= endTime) return@map null
+        return combine(
+            dataStore.data,
+            getEnabledDnsConfigurationsFlow()
+        ) { prefs, configs ->
+            val endTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
+            if (System.currentTimeMillis() >= endTime) return@combine null
 
-            val mode = prefs[PreferenceKeys.TEMP_DNS_PREV_MODE.key] ?: DnsMode.Auto.value
-            val hostname = prefs[PreferenceKeys.TEMP_DNS_PREV_HOSTNAME.key].orEmpty()
-            val label = prefs[PreferenceKeys.TEMP_DNS_PREV_LABEL.key].takeIf { !it.isNullOrBlank() }
-            val icon = prefs[PreferenceKeys.TEMP_DNS_PREV_ICON.key].takeIf { !it.isNullOrBlank() }
-
-            val previousConfig = when (mode) {
-                DnsMode.On.value -> DnsConfiguration.On(hostname, label, icon)
-                DnsMode.Auto.value -> DnsConfiguration.Auto
-                DnsMode.Off.value -> DnsConfiguration.Off
-                else -> DnsConfiguration.Auto
-            }
+            val serialized = prefs.get(PreferenceKeys.TEMP_DNS_PREV)
+            val previousConfig = resolveDnsConfiguration(serialized, configs)
             TemporaryDnsState(previousConfig, endTime)
         }.distinctUntilChanged().stateIn(
             scope = coroutineScope,
@@ -249,4 +238,17 @@ class SettingsRepository @Inject constructor(
             }
         }.onEmpty { emit(emptyList()) }
     }
+}
+
+fun resolveDnsConfiguration(serialized: String, availableConfigs: List<DnsConfiguration>): DnsConfiguration {
+    if (serialized == "off") return DnsConfiguration.Off
+    if (serialized == "auto") return DnsConfiguration.Auto
+    if (serialized.startsWith("on:")) {
+        val hostname = serialized.substringAfter("on:")
+        return availableConfigs.asSequence()
+            .filterIsInstance<DnsConfiguration.On>()
+            .firstOrNull { it.hostname.equals(hostname, ignoreCase = true) }
+            ?: DnsConfiguration.On(hostname = hostname, label = null, icon = null)
+    }
+    return DnsConfiguration.Auto
 }
