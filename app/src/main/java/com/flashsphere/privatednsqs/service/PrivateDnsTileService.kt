@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -39,6 +40,7 @@ class PrivateDnsTileService : TileService() {
     private val enabledDnsConfigsFlow = MutableSharedFlow<List<DnsConfiguration>>(replay = 1)
     private var currentDnsConfig: DnsConfiguration? = null
     private var updateTileJob: Job? = null
+    private var listeningJob: Job? = null
 
     override fun onCreate() {
         if (application !is PrivateDnsApplication) {
@@ -74,7 +76,7 @@ class PrivateDnsTileService : TileService() {
             }
             all to enabled
         }
-        .onEach { (all, enabled) ->
+        .onEach { [all, enabled] ->
             allDnsConfigsFlow.emit(all)
             enabledDnsConfigsFlow.emit(enabled)
         }
@@ -91,13 +93,22 @@ class PrivateDnsTileService : TileService() {
 
         val tile = this.qsTile ?: return
 
-        mainScope.launch {
-            val resolvedDnsConfig = privateDns.getCurrentDnsConfig(allDnsConfigsFlow.first())
-            if (currentDnsConfig != resolvedDnsConfig) {
-                currentDnsConfig = resolvedDnsConfig
-                updateTile(tile, resolvedDnsConfig)
-            }
+        listeningJob?.cancel()
+        listeningJob = mainScope.launch {
+            privateDns.dnsChangeEvent
+                .onStart { emit(Unit) }
+                .collect {
+                    val resolvedDnsConfig = privateDns.getCurrentDnsConfig(allDnsConfigsFlow.first())
+                    currentDnsConfig = resolvedDnsConfig
+                    updateTile(tile, resolvedDnsConfig)
+                }
         }
+    }
+
+    override fun onStopListening() {
+        listeningJob?.cancel()
+        listeningJob = null
+        super.onStopListening()
     }
 
     override fun onClick() {

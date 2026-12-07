@@ -26,8 +26,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -82,6 +85,11 @@ class PrivateDns @Inject constructor(
     private var isSettingTemporary = false
     private var scheduledEndTime = 0L
 
+    private val _dnsChangeEvent = MutableSharedFlow<Unit>(replay = 1, extraBufferCapacity = 1).apply {
+        tryEmit(Unit)
+    }
+    val dnsChangeEvent: SharedFlow<Unit> = _dnsChangeEvent.asSharedFlow()
+
     private val _temporaryDnsState = MutableStateFlow<TemporaryDnsState?>(null)
     val temporaryDnsState: StateFlow<TemporaryDnsState?> = settingsRepository?.getTemporaryDnsStateFlow(applicationScope) ?: _temporaryDnsState.asStateFlow()
 
@@ -102,6 +110,10 @@ class PrivateDns @Inject constructor(
                 }
             }
         }
+    }
+
+    fun notifyDnsChanged() {
+        _dnsChangeEvent.tryEmit(Unit)
     }
 
     suspend fun getNotificationInfo(): NotificationInfo? {
@@ -200,6 +212,7 @@ class PrivateDns @Inject constructor(
         settingsRepository?.updateTempDnsEndTime(0L)
         TemporaryDnsService.stop(context)
         cancelAlarm()
+        notifyDnsChanged()
     }
 
     fun hasPermission(): Boolean {
@@ -304,6 +317,7 @@ class PrivateDns @Inject constructor(
                 dnsConfig.hostname)
         }
         Settings.Global.putString(contentResolver, PRIVATE_DNS_MODE, dnsConfig.mode.value)
+        notifyDnsChanged()
     }
 
     companion object {
