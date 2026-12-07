@@ -125,7 +125,14 @@ private fun SelectDnsDialogContent(
 
     LaunchedEffect(temporaryDnsState) {
         while (temporaryDnsState != null) {
-            delay(1000.milliseconds)
+            val remainingMs = temporaryDnsState.endTimeMillis - System.currentTimeMillis()
+            val updateDelay = if (remainingMs <= 60_000L) {
+                1000L
+            } else {
+                val millisToNextMinute = remainingMs % 60_000L
+                if (millisToNextMinute > 100L) millisToNextMinute else 60_000L
+            }
+            delay(updateDelay.milliseconds)
             now = System.currentTimeMillis()
         }
     }
