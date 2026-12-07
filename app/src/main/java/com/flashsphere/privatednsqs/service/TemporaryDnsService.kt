@@ -119,7 +119,14 @@ class TemporaryDnsService : Service() {
                 val remainingMs = info.endTimeMillis - System.currentTimeMillis()
                 val timeString = formatRemainingTime(remainingMs)
                 updateNotification(info, timeString)
-                delay(1000L.milliseconds)
+
+                val updateDelay = if (remainingMs <= 60_000L) {
+                    1000L
+                } else {
+                    val millisToNextMinute = remainingMs % 60_000L
+                    if (millisToNextMinute > 100L) millisToNextMinute else 60_000L
+                }
+                delay(updateDelay.milliseconds)
             }
         }
     }
