@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.flashsphere.privatednsqs.PrivateDnsApplication
 import com.flashsphere.privatednsqs.R
+import com.flashsphere.privatednsqs.activity.SelectDnsActivity
 import com.flashsphere.privatednsqs.util.NotificationInfo
 import com.flashsphere.privatednsqs.util.PrivateDns
 import com.flashsphere.privatednsqs.util.formatRemainingTime
@@ -40,6 +41,7 @@ class TemporaryDnsService : Service() {
         const val ACTION_START = "com.flashsphere.privatednsqs.action.START_TEMP_DNS"
         const val ACTION_REVERT = "com.flashsphere.privatednsqs.action.REVERT_TEMP_DNS"
         const val ACTION_CANCEL = "com.flashsphere.privatednsqs.action.CANCEL_TEMP_DNS"
+        const val ACTION_EXTEND_5_MIN = "com.flashsphere.privatednsqs.action.EXTEND_5_MIN_TEMP_DNS"
 
         fun start(context: Context, durationMillis: Long) {
             try {
@@ -73,6 +75,9 @@ class TemporaryDnsService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_EXTEND_5_MIN -> {
+                privateDns.extendTemporaryDns(5 * 60_000L)
+            }
             ACTION_REVERT -> {
                 serviceScope.launch {
                     privateDns.forceRevertTemporaryDns()
@@ -148,6 +153,22 @@ class TemporaryDnsService : Service() {
             timeString
         }
 
+        val activityIntent = Intent(this, SelectDnsActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val activityPendingIntent = PendingIntent.getActivity(
+            this, 2, activityIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val extendIntent = Intent(this, TemporaryDnsService::class.java).apply {
+            action = ACTION_EXTEND_5_MIN
+        }
+        val extendPendingIntent = PendingIntent.getService(
+            this, 3, extendIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val revertIntent = Intent(this, TemporaryDnsService::class.java).apply {
             action = ACTION_REVERT
         }
@@ -170,8 +191,11 @@ class TemporaryDnsService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setSmallIcon(R.drawable.ic_dns_auto)
             .setOngoing(true)
+            .setAutoCancel(false)
+            .setContentIntent(activityPendingIntent)
             .addAction(0, getString(R.string.revert_now), revertPendingIntent)
             .addAction(0, getString(R.string.cancel_timer), cancelPendingIntent)
+            .addAction(0, getString(R.string.extend_5_min), extendPendingIntent)
             .build()
     }
 

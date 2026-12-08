@@ -198,6 +198,22 @@ class PrivateDns @Inject constructor(
         revertTemporaryDnsInternal(force = true)
     }
 
+    fun extendTemporaryDns(extendMillis: Long = 5 * 60_000L) {
+        applicationScope.launch {
+            val prefs = settingsRepository?.dataStore?.data?.first() ?: return@launch
+            val currentEndTime = prefs.get(PreferenceKeys.TEMP_DNS_END_TIME)
+            val baseTime = maxOf(System.currentTimeMillis(), currentEndTime)
+            val newEndTime = baseTime + extendMillis
+            val newRemaining = newEndTime - System.currentTimeMillis()
+
+            settingsRepository.updateTempDnsEndTime(newEndTime)
+            _temporaryDnsState.value = _temporaryDnsState.value?.copy(endTimeMillis = newEndTime)
+
+            scheduleRevert(newRemaining, newEndTime)
+            TemporaryDnsService.start(context, newRemaining)
+        }
+    }
+
     suspend fun cancelTimerOnly() {
         scheduledEndTime = 0L
         temporaryDnsJob?.cancel()
