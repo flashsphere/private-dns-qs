@@ -12,13 +12,10 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class LocaleChangedReceiver : BroadcastReceiver() {
-    @Inject
-    lateinit var shortcutManager: ShortcutManager
+    @Inject lateinit var shortcutManager: ShortcutManager
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_LOCALE_CHANGED) {
-            return
-        }
+        if (intent.action != Intent.ACTION_LOCALE_CHANGED) return
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Main.immediate).launch {

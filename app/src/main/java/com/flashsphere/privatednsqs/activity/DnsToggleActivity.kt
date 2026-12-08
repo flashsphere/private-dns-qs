@@ -11,7 +11,7 @@ class DnsToggleActivity : DnsShortcutActivity() {
 
     override fun getDnsConfig(): DnsConfiguration? {
         val configs = runBlocking {
-            settingsRepository.getEnabledDnsConfigurationsFlow().first()
+            privateDns.enabledDnsConfigsFlow.first()
         }
         return privateDns.getNextDnsConfig(configs)
     }

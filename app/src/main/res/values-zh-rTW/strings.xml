@@ -58,4 +58,5 @@
     <string name="pin_to_home">釘選至主畫面</string>
     <string name="launcher_icon_no_app_shortcuts">停用啟動器圖示時無法使用應用程式捷徑，您仍可將其釘選至主畫面。\n如要啟用圖示，請輕觸右上角。</string>
     <string name="shortcut_limit_warning" tools:ignore="PluralsCandidate">啟動器最多顯示 %1$d 個捷徑，目前選取 %2$d。</string>
+    <string name="quoted_text">「%1$s」</string>
 </resources>

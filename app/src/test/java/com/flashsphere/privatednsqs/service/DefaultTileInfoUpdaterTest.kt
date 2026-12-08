@@ -30,8 +30,8 @@ import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultTileInfoUpdaterTest : BaseTest() {
-    lateinit var resources: Resources
     lateinit var context: Context
+    lateinit var resources: Resources
     lateinit var fileOperations: FileOperations
     lateinit var settingsRepository: SettingsRepository
     lateinit var tileInfoUpdater: TileInfoUpdater
@@ -41,6 +41,10 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
         mockkStatic(Icon::class)
 
         resources = mockk<Resources>().also {
+            every { it.getString(R.string.off) } returns "Off"
+            every { it.getString(R.string.auto) } returns "Auto"
+            every { it.getString(R.string.on) } returns "On"
+            every { it.getString(R.string.tile_name) } returns "Tile name"
             every { it.getDimensionPixelSize(R.dimen.qs_tile_icon_size) } returns 48
         }
         context = mockk<Context>().also {
@@ -48,11 +52,6 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
             every { it.cacheDir } returns File(tempDir, "cache").apply { mkdirs() }
             every { it.filesDir } returns File(tempDir, "data").apply { mkdirs() }
             it.iconsDir.mkdirs()
-
-            every { it.getString(R.string.off) } returns "Off"
-            every { it.getString(R.string.auto) } returns "Auto"
-            every { it.getString(R.string.on) } returns "On"
-            every { it.getString(R.string.tile_name) } returns "Tile name"
         }
         fileOperations = mockk()
         settingsRepository = mockk()

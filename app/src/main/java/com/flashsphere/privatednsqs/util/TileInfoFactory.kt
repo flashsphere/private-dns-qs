@@ -19,14 +19,10 @@ class TileInfoFactory(
         showInTileTitle: Boolean,
         dnsAutoAsInactiveTile: Boolean,
     ): TileInfo {
+        val resources = context.resources
+
         val dnsMode = dnsConfiguration.mode
-        val displayLabel = when (dnsConfiguration) {
-            is DnsConfiguration.On -> {
-                dnsConfiguration.label.takeUnless(String?::isNullOrBlank)
-                    ?: dnsConfiguration.hostname.takeIf(String::isNotBlank)
-            }
-            else -> null
-        } ?: context.getString(dnsMode.labelResId)
+        val displayLabel = dnsConfiguration.toLabel(resources)
 
         val label: String
         val subtitle: String?
@@ -41,7 +37,7 @@ class TileInfoFactory(
                 null
             }
         } else {
-            label = context.getString(R.string.tile_name)
+            label = resources.getString(R.string.tile_name)
             subtitle = displayLabel
         }
 
@@ -59,7 +55,7 @@ class TileInfoFactory(
             state = state,
             stateDescription = displayLabel,
             icon = icon,
-            contentDescription = context.getString(R.string.tile_name),
+            contentDescription = resources.getString(R.string.tile_name),
         )
     }
 

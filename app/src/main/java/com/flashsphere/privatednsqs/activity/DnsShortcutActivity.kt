@@ -9,6 +9,7 @@ import com.flashsphere.privatednsqs.ui.NoPermissionMessage
 import com.flashsphere.privatednsqs.ui.SnackbarMessage
 import com.flashsphere.privatednsqs.util.DnsConfiguration
 import com.flashsphere.privatednsqs.util.PrivateDns
+import com.flashsphere.privatednsqs.util.toLabel
 import jakarta.inject.Inject
 
 abstract class DnsShortcutActivity : BaseActivity() {
@@ -39,12 +40,7 @@ abstract class DnsShortcutActivity : BaseActivity() {
         val application = this.application
         if (application !is PrivateDnsApplication) return
 
-        val message = if (dnsConfig is DnsConfiguration.On) {
-            dnsConfig.label.takeUnless { it.isNullOrBlank() } ?: dnsConfig.hostname
-        } else {
-            getString(dnsConfig.mode.labelResId)
-        }
-        application.showToast(message)
+        application.showToast(dnsConfig.toLabel(resources))
     }
 
     protected fun showMessage(message: SnackbarMessage) {

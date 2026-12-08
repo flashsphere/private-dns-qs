@@ -18,13 +18,10 @@ object PreferenceKeys {
     val IMAGE_ID_SEQUENCE = PreferenceKey(longPreferencesKey("image_id_sequence"), 0)
     val SHOW_IN_TILE_TITLE = PreferenceKey(booleanPreferencesKey("show_in_tile_title"), false)
     val DNS_AUTO_AS_INACTIVE_TILE = PreferenceKey(booleanPreferencesKey("dns_auto_as_inactive_tile"), false)
-    val SHOW_TEMPORARY_DNS = PreferenceKey(booleanPreferencesKey("show_temporary_dns"), true)
     val DNS_OFF_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_off"), true)
     val DNS_AUTO_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_auto"), true)
     val DNS_TOGGLE_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_toggle"), true)
-
-    val TEMP_DNS_END_TIME = PreferenceKey(longPreferencesKey("temp_dns_end_time"), 0L)
-    val TEMP_DNS_PREV = PreferenceKey(stringPreferencesKey("temp_dns_prev"), "")
+    val DNS_SCHEDULE = PreferenceKey(stringPreferencesKey("dns_schedule"), "")
 
     @Deprecated("Not used since migrating to datastore")
     val FIRST_RUN = booleanPreferencesKey("first_run")

@@ -21,12 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -36,10 +32,7 @@ class PrivateDnsTileService : TileService() {
     @Inject lateinit var tileInfoUpdater: TileInfoUpdater
 
     private val mainScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
-    private val allDnsConfigsFlow = MutableSharedFlow<List<DnsConfiguration>>(replay = 1)
-    private val enabledDnsConfigsFlow = MutableSharedFlow<List<DnsConfiguration>>(replay = 1)
     private var currentDnsConfig: DnsConfiguration? = null
-    private var updateTileJob: Job? = null
     private var listeningJob: Job? = null
 
     override fun onCreate() {
@@ -48,39 +41,6 @@ class PrivateDnsTileService : TileService() {
             return
         }
         super.onCreate()
-
-        combine(
-            settingsRepository.getDnsOffToggleFlow(),
-            settingsRepository.getDnsAutoToggleFlow(),
-            settingsRepository.getDnsProvidersFlow(),
-        ) { dnsOffToggle, dnsAutoToggle, dnsProviders ->
-            val all = mutableListOf<DnsConfiguration>()
-            val enabled = mutableListOf<DnsConfiguration>()
-
-            all += DnsConfiguration.Off
-            if (dnsOffToggle) {
-                enabled += DnsConfiguration.Off
-            }
-
-            all += DnsConfiguration.Auto
-            if (dnsAutoToggle) {
-                enabled += DnsConfiguration.Auto
-            }
-
-            dnsProviders.forEach {
-                val config = DnsConfiguration.On(it.hostname, it.label, it.icon)
-                all += config
-                if (it.enabled) {
-                    enabled += config
-                }
-            }
-            all to enabled
-        }
-        .onEach { [all, enabled] ->
-            allDnsConfigsFlow.emit(all)
-            enabledDnsConfigsFlow.emit(enabled)
-        }
-        .launchIn(mainScope)
     }
 
     override fun onDestroy() {
@@ -95,12 +55,12 @@ class PrivateDnsTileService : TileService() {
 
         listeningJob?.cancel()
         listeningJob = mainScope.launch {
-            privateDns.dnsChangeEvent
-                .onStart { emit(Unit) }
-                .collect {
-                    val resolvedDnsConfig = privateDns.getCurrentDnsConfig(allDnsConfigsFlow.first())
-                    currentDnsConfig = resolvedDnsConfig
-                    updateTile(tile, resolvedDnsConfig)
+            privateDns.dnsChangedEventsFlow
+                .onSubscription {
+                    updateTile(tile, privateDns.getCurrentDnsConfig())
+                }
+                .collectLatest { dnsConfig ->
+                    updateTile(tile, dnsConfig)
                 }
         }
     }
@@ -135,20 +95,15 @@ class PrivateDnsTileService : TileService() {
             return
         }
 
-        val nextConfig = privateDns.getNextDnsConfig(enabledDnsConfigsFlow.first()) ?: return
+        val nextConfig = privateDns.getNextDnsConfig() ?: return
         privateDns.setDnsConfig(nextConfig)
-
-        val tile = this.qsTile ?: return
-
-        currentDnsConfig = nextConfig
-        updateTile(tile, nextConfig)
     }
 
-    private fun updateTile(tile: Tile, dnsConfiguration: DnsConfiguration) {
-        updateTileJob?.cancel()
-        updateTileJob = mainScope.launch {
-            tileInfoUpdater.update(tile, dnsConfiguration)
-        }
+    private suspend fun updateTile(tile: Tile, dnsConfig: DnsConfiguration) {
+        if (currentDnsConfig == dnsConfig) return
+
+        currentDnsConfig = dnsConfig
+        tileInfoUpdater.update(tile, dnsConfig)
     }
 
     private fun showSnackbarMessage(snackbarMessage: SnackbarMessage) {

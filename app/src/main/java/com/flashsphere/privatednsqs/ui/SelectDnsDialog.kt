@@ -1,9 +1,7 @@
 package com.flashsphere.privatednsqs.ui
 
-import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,55 +20,67 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue.EndToStart
+import androidx.compose.material3.SwipeToDismissBoxValue.Settled
+import androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.flashsphere.privatednsqs.R
 import com.flashsphere.privatednsqs.ui.theme.AppTheme
 import com.flashsphere.privatednsqs.ui.theme.AppTypography
+import com.flashsphere.privatednsqs.util.DnsConfigSchedule
 import com.flashsphere.privatednsqs.util.DnsConfiguration
-import com.flashsphere.privatednsqs.util.TemporaryDnsState
 import com.flashsphere.privatednsqs.util.absolutePathIfExists
+import com.flashsphere.privatednsqs.util.getFormattedApplyTime
 import com.flashsphere.privatednsqs.util.iconsDir
-import kotlinx.coroutines.delay
+import com.flashsphere.privatednsqs.util.toLabel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.io.File
-import kotlin.time.Duration.Companion.milliseconds
-
+import kotlin.time.Duration.Companion.hours
 
 @Composable
 fun SelectDnsDialog(
-    configs: SnapshotStateList<DnsConfiguration>,
-    currentConfig: DnsConfiguration,
-    showTemporaryDns: Boolean,
-    temporaryDnsState: TemporaryDnsState?,
-    onSelect: (config: DnsConfiguration) -> Unit,
-    onSelectTemporary: (config: DnsConfiguration, durationMillis: Long) -> Unit,
+    configsFlow: StateFlow<List<DnsConfiguration>>,
+    currentConfigFlow: StateFlow<DnsConfiguration>,
+    dnsConfigScheduleFlow: StateFlow<DnsConfigSchedule?>,
+    onCancelSchedule: () -> Unit,
+    onRunScheduleNow: () -> Unit,
+    onSelect: (DnsConfiguration) -> Unit,
+    onSelectWithRevert: (DnsConfiguration, Long) -> Unit,
+    notificationsGrantedState: State<Boolean>,
+    ignoreBatteryGrantedState: State<Boolean>,
     openApp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -84,12 +94,15 @@ fun SelectDnsDialog(
                     tonalElevation = AlertDialogDefaults.TonalElevation,
                 ) {
                     SelectDnsDialogContent(
-                        configs = configs,
-                        currentConfig = currentConfig,
-                        showTemporaryDns = showTemporaryDns,
-                        temporaryDnsState = temporaryDnsState,
+                        configsFlow = configsFlow,
+                        currentConfigFlow = currentConfigFlow,
+                        dnsConfigScheduleFlow = dnsConfigScheduleFlow,
+                        onCancelSchedule = onCancelSchedule,
+                        onRunScheduleNow = onRunScheduleNow,
                         onSelect = onSelect,
-                        onSelectTemporary = onSelectTemporary,
+                        onSelectWithRevert = onSelectWithRevert,
+                        notificationsGrantedState = notificationsGrantedState,
+                        ignoreBatteryGrantedState = ignoreBatteryGrantedState,
                         openApp = openApp,
                         onDismiss = onDismiss,
                     )
@@ -99,43 +112,32 @@ fun SelectDnsDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectDnsDialogContent(
-    configs: SnapshotStateList<DnsConfiguration>,
-    currentConfig: DnsConfiguration,
-    showTemporaryDns: Boolean,
-    temporaryDnsState: TemporaryDnsState?,
-    onSelect: (config: DnsConfiguration) -> Unit,
-    onSelectTemporary: (config: DnsConfiguration, durationMillis: Long) -> Unit,
+    configsFlow: StateFlow<List<DnsConfiguration>>,
+    currentConfigFlow: StateFlow<DnsConfiguration>,
+    dnsConfigScheduleFlow: StateFlow<DnsConfigSchedule?>,
+    onSelect: (DnsConfiguration) -> Unit,
+    onSelectWithRevert: (DnsConfiguration, Long) -> Unit,
+    onCancelSchedule: () -> Unit,
+    onRunScheduleNow: () -> Unit,
+    notificationsGrantedState: State<Boolean>,
+    ignoreBatteryGrantedState: State<Boolean>,
     openApp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
+    val configs = configsFlow.collectAsStateWithLifecycle().value
+    val currentConfig = currentConfigFlow.collectAsStateWithLifecycle().value
+
     val selectedIndex = configs.indexOf(currentConfig)
+
     val backgroundColor = if (isSystemInDarkTheme()) {
         MaterialTheme.colorScheme.surfaceBright
     } else {
         MaterialTheme.colorScheme.surfaceDim
     }
 
-    var durationDialogItem by remember { mutableStateOf<DnsConfiguration?>(null) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    LaunchedEffect(temporaryDnsState) {
-        while (temporaryDnsState != null) {
-            val remainingMs = temporaryDnsState.endTimeMillis - System.currentTimeMillis()
-            val updateDelay = if (remainingMs <= 60_000L) {
-                1000L
-            } else {
-                val millisToNextMinute = remainingMs % 60_000L
-                if (millisToNextMinute > 100L) millisToNextMinute else 60_000L
-            }
-            delay(updateDelay.milliseconds)
-            now = System.currentTimeMillis()
-        }
-    }
+    var showDurationPicker by rememberSaveable { mutableStateOf<DnsConfiguration?>(null) }
 
     Column(modifier = Modifier
         .heightIn(max = 380.dp)
@@ -143,49 +145,11 @@ private fun SelectDnsDialogContent(
         .padding(top = 24.dp, bottom = 8.dp)
         .padding(horizontal = 20.dp)
     ) {
-        if (temporaryDnsState != null) {
-            val remainingMs = temporaryDnsState.endTimeMillis - now
-            val timeString = formatRemainingTime(remainingMs)
-            val prevConfig = temporaryDnsState.previousConfig
-            val prevConfigName = getDnsConfigName(prevConfig, context)
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.returning_to_prefix),
-                        style = AppTypography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = backgroundColor,
-                    ) {
-                        Text(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            text = prevConfigName,
-                            style = AppTypography.bodySmall,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.returning_to_suffix, timeString),
-                        style = AppTypography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
-        }
+        DnsScheduleInfo(
+            dnsConfigScheduleFlow = dnsConfigScheduleFlow,
+            onCancel = onCancelSchedule,
+            onRunNow = onRunScheduleNow,
+        )
 
         Box(Modifier.weight(weight = 1F, fill = false)) {
             if (configs.isEmpty()) {
@@ -201,120 +165,13 @@ private fun SelectDnsDialogContent(
                     items = configs,
                     key = { index, _ -> index },
                 ) { index, item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(if (selectedIndex == index) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                backgroundColor
-                            }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val textColor = if (selectedIndex == index) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onBackground
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .weight(1F)
-                                .clickable(onClick = { onSelect(item) })
-                                .padding(horizontal = 16.dp)
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (item is DnsConfiguration.On) {
-                                val iconPath = remember(item.icon) {
-                                    item.icon?.let { File(context.iconsDir, it).absolutePathIfExists }
-                                }
-
-                                if (iconPath != null) {
-                                    AsyncImage(
-                                        modifier = Modifier.size(24.dp),
-                                        model = iconPath,
-                                        contentDescription = stringResource(R.string.icon),
-                                        colorFilter = ColorFilter.tint(textColor),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                }
-                            } else {
-                                Icon(
-                                    modifier = Modifier.size(24.dp),
-                                    painter = painterResource(id = item.mode.iconResId),
-                                    contentDescription = stringResource(R.string.icon),
-                                    tint = textColor,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-
-                            when (item) {
-                                is DnsConfiguration.On -> {
-                                    Column(Modifier.weight(1F)) {
-                                        var hostnameStyle = AppTypography.bodyMedium
-                                        if (!item.label.isNullOrBlank()) {
-                                            hostnameStyle = AppTypography.bodySmall
-
-                                            Text(
-                                                text = item.label,
-                                                color = textColor,
-                                                style = AppTypography.bodyMedium
-                                            )
-                                            Spacer(Modifier.height(2.dp))
-                                        }
-                                        Text(
-                                            text = item.hostname,
-                                            color = textColor,
-                                            style = hostnameStyle
-                                        )
-                                    }
-                                }
-                                else -> {
-                                    Text(
-                                        modifier = Modifier.weight(1F),
-                                        color = textColor,
-                                        text = stringResource(item.mode.labelResId),
-                                        style = AppTypography.bodyMedium
-                                    )
-                                }
-                            }
-                        }
-
-                        val isCurrent = selectedIndex == index
-                        val isPreviousTarget = temporaryDnsState != null && temporaryDnsState.previousConfig == item
-                        val shouldShowTimer = showTemporaryDns && if (temporaryDnsState == null) {
-                            !isCurrent
-                        } else {
-                            !isPreviousTarget
-                        }
-
-                        if (shouldShowTimer) {
-                            val tooltipState = rememberTooltipState()
-                            Tooltip(
-                                state = tooltipState,
-                                text = stringResource(R.string.temporary_dns),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .padding(end = 4.dp)
-                                        .combinedClickable(
-                                            onClick = { durationDialogItem = item },
-                                            onLongClick = { coroutineScope.launch { tooltipState.show() } }
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_timer_custom),
-                                        contentDescription = stringResource(R.string.temporary_dns),
-                                        tint = textColor,
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    DnsConfigItem(
+                        item = item,
+                        onSelect = onSelect,
+                        onSelectDuration = { showDurationPicker = it },
+                        selected = selectedIndex == index,
+                        backgroundColor = backgroundColor,
+                    )
                 }
             }
         }
@@ -329,111 +186,257 @@ private fun SelectDnsDialogContent(
         }
     }
 
-    if (durationDialogItem != null) {
-        val item = durationDialogItem!!
-        CustomAlertDialog(
-            onDismissRequest = { durationDialogItem = null },
-            title = { Text(stringResource(R.string.select_duration)) },
-            content = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val durations = listOf(
-                        stringResource(R.string.duration_1_min) to 1 * 60_000L,
-                        stringResource(R.string.duration_5_min) to 5 * 60_000L,
-                        stringResource(R.string.duration_15_min) to 15 * 60_000L,
-                        stringResource(R.string.duration_30_min) to 30 * 60_000L,
-                        stringResource(R.string.duration_1_h) to 60 * 60_000L,
-                        stringResource(R.string.duration_2_h) to 2 * 60 * 60_000L,
-                        stringResource(R.string.duration_4_h) to 4 * 60 * 60_000L,
-                        stringResource(R.string.duration_8_h) to 8 * 60 * 60_000L,
-                        stringResource(R.string.duration_12_h) to 12 * 60 * 60_000L,
-                    )
-                    durations.chunked(3).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowItems.forEach { pair ->
-                                val label = pair.first
-                                val durationMs = pair.second
-                                TextButton(
-                                    modifier = Modifier.weight(1F),
-                                    onClick = {
-                                        durationDialogItem = null
-                                        onSelectTemporary(item, durationMs)
-                                    }
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = AppTypography.bodyMedium
-                                    )
-                                }
-                            }
-                            repeat(3 - rowItems.size) {
-                                Spacer(modifier = Modifier.weight(1F))
-                            }
-                        }
-                    }
+    showDurationPicker?.let { dnsConfig ->
+        val notificationsGranted = notificationsGrantedState.value
+        val ignoreBatteryGranted = ignoreBatteryGrantedState.value
 
-                    TextButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            durationDialogItem = null
-                            TimePickerDialog(
-                                context,
-                                { _, hour, minute ->
-                                    val totalMinutes = hour * 60 + minute
-                                    if (totalMinutes > 0) {
-                                        onSelectTemporary(item, totalMinutes * 60_000L)
-                                    }
-                                },
-                                0,
-                                30,
-                                true
-                            ).show()
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(R.string.duration_custom),
-                            style = AppTypography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            },
-            buttons = {
-                TextButton(onClick = { durationDialogItem = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
-    }
-}
-
-private fun getDnsConfigName(config: DnsConfiguration, context: android.content.Context): String {
-    return when (config) {
-        is DnsConfiguration.Off -> context.getString(config.mode.labelResId)
-        is DnsConfiguration.Auto -> context.getString(config.mode.labelResId)
-        is DnsConfiguration.On -> {
-            if (!config.label.isNullOrBlank()) config.label else config.hostname
+        if (!notificationsGranted || !ignoreBatteryGranted) {
+            PermissionsDialog(
+                notificationsGranted = notificationsGranted,
+                ignoreBatteryGranted = ignoreBatteryGranted,
+                onDismiss = { showDurationPicker = null }
+            )
+        } else {
+            DurationPickerDialog(
+                onSelect = { onSelectWithRevert(dnsConfig, it) },
+                onDismiss = { showDurationPicker = null },
+            )
         }
     }
 }
 
-private fun formatRemainingTime(millis: Long): String {
-    if (millis <= 0) return "0 s"
-    val seconds = millis / 1000
-    if (seconds < 60) return "$seconds s"
-    val minutes = seconds / 60
-    if (minutes < 60) return "$minutes min"
-    val hours = minutes / 60
-    val remMinutes = minutes % 60
-    return if (remMinutes > 0) {
-        "$hours h $remMinutes min"
-    } else {
-        "$hours h"
+@Composable
+private fun DnsConfigItem(
+    item: DnsConfiguration,
+    onSelect: (DnsConfiguration) -> Unit,
+    onSelectDuration: (DnsConfiguration) -> Unit,
+    selected: Boolean,
+    backgroundColor: Color,
+) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val dismissState = rememberNoFlingSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = !selected,
+        enableDismissFromEndToStart = !selected,
+        backgroundContent = { DnsConfigItemSwipeBackground(dismissState) },
+        onDismiss = { direction ->
+            when (direction) {
+                StartToEnd,
+                EndToStart -> onSelectDuration(item)
+                else -> {}
+            }
+            scope.launch { dismissState.reset() }
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(
+                    if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        backgroundColor
+                    }
+                )
+                .clickable(
+                    onClick = { onSelect(item) }
+                )
+                .padding(horizontal = 16.dp)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val textColor = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onBackground
+            }
+            if (item is DnsConfiguration.On) {
+                val iconPath = remember(item.icon) {
+                    item.icon?.let { File(context.iconsDir, it).absolutePathIfExists }
+                }
+
+                if (iconPath != null) {
+                    AsyncImage(
+                        modifier = Modifier.size(24.dp),
+                        model = iconPath,
+                        contentDescription = stringResource(R.string.icon),
+                        colorFilter = ColorFilter.tint(textColor),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+            } else {
+                Icon(
+                    modifier = Modifier.size(24.dp),
+                    painter = painterResource(id = item.mode.iconResId),
+                    contentDescription = stringResource(R.string.icon),
+                    tint = textColor,
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+
+            when (item) {
+                is DnsConfiguration.On -> {
+                    Column(Modifier.weight(1F)) {
+                        var hostnameStyle = AppTypography.bodyMedium
+                        if (!item.label.isNullOrBlank()) {
+                            hostnameStyle = AppTypography.bodySmall
+
+                            Text(
+                                text = item.label,
+                                color = textColor,
+                                style = AppTypography.bodyMedium
+                            )
+                            Spacer(Modifier.height(2.dp))
+                        }
+                        Text(
+                            text = item.hostname,
+                            color = textColor,
+                            style = hostnameStyle
+                        )
+                    }
+                }
+                else -> {
+                    Text(
+                        modifier = Modifier.weight(1F),
+                        color = textColor,
+                        text = stringResource(item.mode.labelResId),
+                        style = AppTypography.bodyMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DnsConfigItemSwipeBackground(state: SwipeToDismissBoxState) {
+    val alignment = when (state.dismissDirection) {
+        StartToEnd -> Alignment.CenterStart
+        EndToStart -> Alignment.CenterEnd
+        Settled -> return
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp), contentAlignment = alignment) {
+            Icon(
+                painter = painterResource(R.drawable.ic_timer),
+                contentDescription = stringResource(R.string.select_duration)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DnsScheduleInfo(
+    dnsConfigScheduleFlow: StateFlow<DnsConfigSchedule?>,
+    onRunNow: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val dnsConfigSchedule = dnsConfigScheduleFlow.collectAsStateWithLifecycle().value ?: return
+
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+
+    val dismissState = rememberNoFlingSwipeToDismissBoxState()
+    SwipeToDismissBox(
+        state = dismissState,
+        backgroundContent = { DnsScheduleSwipeBackground(dismissState) },
+        onDismiss = { direction ->
+            when (direction) {
+                StartToEnd -> onRunNow()
+                EndToStart -> onCancel()
+                Settled -> scope.launch { dismissState.reset() }
+            }
+        },
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val configBgColor = if (isSystemInDarkTheme()) {
+                    MaterialTheme.colorScheme.surfaceBright
+                } else {
+                    MaterialTheme.colorScheme.surfaceDim
+                }
+                val configTextColor = MaterialTheme.colorScheme.onBackground
+
+                val text = remember(dnsConfigSchedule) {
+                    val placeholder = '\uFFFC'
+
+                    val template = resources.getString(R.string.reverting_to, placeholder,
+                        dnsConfigSchedule.getFormattedApplyTime(context))
+                    val parts = template.split(placeholder, limit = 2)
+
+                    buildAnnotatedString {
+                        append(parts[0])
+                        if (parts.size == 2) {
+                            withStyle(
+                                SpanStyle(
+                                    color = configTextColor,
+                                    background = configBgColor,
+                                ),
+                            ) {
+                                append(" ${dnsConfigSchedule.config.toLabel(resources)} ")
+                            }
+                            append(parts[1])
+                        }
+                    }
+                }
+
+                Text(
+                    modifier = Modifier.padding(vertical = 2.dp),
+                    text = text,
+                    style = AppTypography.bodyMedium,
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+@Composable
+private fun DnsScheduleSwipeBackground(state: SwipeToDismissBoxState) {
+    val [alignment, backgroundColor, iconRes] = when (state.dismissDirection) {
+        StartToEnd -> Triple(
+            Alignment.CenterStart,
+            MaterialTheme.colorScheme.primaryContainer,
+            R.drawable.ic_check,
+        )
+        EndToStart -> Triple(
+            Alignment.CenterEnd,
+            MaterialTheme.colorScheme.errorContainer,
+            R.drawable.ic_delete,
+        )
+        Settled -> return
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        shape = MaterialTheme.shapes.medium,
+        color = backgroundColor,
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp), contentAlignment = alignment) {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = stringResource(R.string.revert_now)
+            )
+        }
     }
 }
 
@@ -441,27 +444,33 @@ private fun formatRemainingTime(millis: Long): String {
 @Composable
 private fun SelectDnsDialogPreview() {
     val configs = remember {
-        mutableStateListOf(
+        MutableStateFlow(listOf(
             DnsConfiguration.Off,
             DnsConfiguration.Auto,
             DnsConfiguration.On("one", null, null),
             DnsConfiguration.On("two two two two two two two two two two two two " +
                     "two two two two two two two two two two two two two two two", null, null),
             DnsConfiguration.On("three", "Label for DNS three", null),
-            DnsConfiguration.On("four", null, null),
-        )
+            DnsConfiguration.On("four", "Label label label label label label", null),
+        ))
     }
+
     Surface(Modifier.fillMaxSize()) {
         SelectDnsDialog(
-            configs = configs,
-            currentConfig = DnsConfiguration.On("one", null, null),
-            showTemporaryDns = true,
-            temporaryDnsState = TemporaryDnsState(
-                previousConfig = DnsConfiguration.Off,
-                endTimeMillis = System.currentTimeMillis() + 900_000L
-            ),
+            configsFlow = configs,
+            currentConfigFlow = remember { MutableStateFlow(configs.value[2]) },
+            dnsConfigScheduleFlow = remember {
+                MutableStateFlow(DnsConfigSchedule(
+                    config = configs.value[5],
+                    applyAtEpochMillis = System.currentTimeMillis() + 24.hours.inWholeMilliseconds
+                ))
+            },
+            onCancelSchedule = {},
+            onRunScheduleNow = {},
             onSelect = {},
-            onSelectTemporary = { _, _ -> },
+            onSelectWithRevert = { _, _ -> },
+            notificationsGrantedState = remember { mutableStateOf(false) },
+            ignoreBatteryGrantedState = remember { mutableStateOf(false) },
             openApp = {},
             onDismiss = {},
         )

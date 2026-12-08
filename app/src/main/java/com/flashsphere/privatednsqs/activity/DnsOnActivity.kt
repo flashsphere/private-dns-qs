@@ -11,9 +11,7 @@ class DnsOnActivity : DnsShortcutActivity() {
 
     override fun getDnsConfig(): DnsConfiguration? {
         val configs = runBlocking {
-            settingsRepository.getDnsProvidersFlow().first()
-                .map { DnsConfiguration.On(it.hostname, it.label, it.icon) }
-                .toList()
+            privateDns.allDnsConfigsFlow.first().filterIsInstance<DnsConfiguration.On>()
         }
         val specificHostname = intent?.getStringExtra("hostname")
         if (specificHostname != null) {
