@@ -75,6 +75,7 @@
     <string name="returning_to_suffix">za %1$s</string>
     <string name="revert_now">Przywróć teraz</string>
     <string name="cancel_timer">Anuluj timer</string>
+    <string name="extend_5_min">+5 min</string>
     <string name="temporary_dns_header">Tymczasowy DNS \"%1$s\"</string>
     <string name="notification_body">powrót do \"%1$s\" za %2$s</string>
 </resources>
