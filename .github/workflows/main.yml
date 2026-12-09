@@ -82,7 +82,8 @@ jobs:
       - name: Instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: 37.2
+          target: google_apis_ps16k
           arch: x86_64
           script: ./gradlew connectedAndroidTest
       - name: Instrumentation tests summary

@@ -82,8 +82,9 @@ class NormalizeIconTransformation : Transformation() {
     companion object {
         // https://m3.material.io/styles/icons/designing-icons#089c3a26-5991-4241-8bbe-8a5ff2014247
         // 24dp (96px) icon, 20dp (80px) live area, 2dp (8px) padding per side
-        private const val ICON_SIZE_PX = 96
-        private const val PADDING_PER_SIDE_PX = 8
+        // specifying twice the values below because shortcut icons have higher requirements
+        private const val ICON_SIZE_PX = 192
+        private const val PADDING_PER_SIDE_PX = 16
         private const val CONTENT_SIZE_PX = ICON_SIZE_PX - PADDING_PER_SIDE_PX * 2
     }
 }

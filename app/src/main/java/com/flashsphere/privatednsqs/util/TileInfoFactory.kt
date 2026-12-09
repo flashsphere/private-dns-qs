@@ -12,6 +12,8 @@ class TileInfoFactory(
     private val context: Context,
     private val fileOperations: FileOperations,
 ) {
+    private val iconSizePx = context.resources.getDimensionPixelSize(R.dimen.qs_tile_icon_size)
+
     suspend fun create(
         dnsConfiguration: DnsConfiguration,
         showInTileTitle: Boolean,
@@ -63,7 +65,11 @@ class TileInfoFactory(
 
     private suspend fun toIcon(dnsConfiguration: DnsConfiguration): Icon {
         if (dnsConfiguration is DnsConfiguration.On && !dnsConfiguration.icon.isNullOrBlank()) {
-            val bitmap = fileOperations.toBitmap(File(context.iconsDir, dnsConfiguration.icon))
+            val bitmap = fileOperations.toBitmap(
+                context = context,
+                file = File(context.iconsDir, dnsConfiguration.icon),
+                targetSizePx = iconSizePx,
+            )
             if (bitmap != null) {
                 return bitmap.toIcon()
             }

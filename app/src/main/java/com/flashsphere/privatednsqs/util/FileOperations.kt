@@ -2,7 +2,13 @@ package com.flashsphere.privatednsqs.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import coil3.imageLoader
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.size.Precision
+import coil3.size.Scale
+import coil3.toBitmap
 import com.flashsphere.privatednsqs.hilt.IoDispatcher
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -82,10 +88,26 @@ class FileOperations @Inject constructor(
         }
     }
 
-    suspend fun toBitmap(file: File): Bitmap? = withContext(ioDispatcher) {
-        file.absolutePathIfExists?.let {
-            val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
-            BitmapFactory.decodeFile(it, options)
+    suspend fun toBitmap(context: Context, file: File, targetSizePx: Int): Bitmap? {
+        val filePath = file.absolutePathIfExists ?: return null
+        if (targetSizePx <= 0) return null
+
+        Timber.d("Loading image at %s with target size = %d", filePath, targetSizePx)
+        val request = ImageRequest.Builder(context)
+            .data(file)
+            .scale(Scale.FIT)
+            .size(targetSizePx) // limit to whatever size we need
+            .precision(Precision.INEXACT) // do not upscale if is smaller size
+            // due to Precision.INEXACT, don't want a larger bitmap returned if it was already in memory
+            .memoryCacheKeyExtra("size", targetSizePx.toString())
+            .build()
+
+        return when (val result = context.imageLoader.execute(request)) {
+            is SuccessResult -> result.image.toBitmap()
+            is ErrorResult -> {
+                Timber.e(result.throwable, "Failed to load image from %s", filePath)
+                null
+            }
         }
     }
 

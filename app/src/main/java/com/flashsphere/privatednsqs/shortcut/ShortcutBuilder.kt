@@ -1,5 +1,6 @@
 package com.flashsphere.privatednsqs.shortcut
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -22,6 +23,8 @@ class ShortcutBuilder @Inject constructor(
     @ApplicationContext private val context: Context,
     private val fileOperations: FileOperations,
 ) {
+    private val iconSizePx = context.getSystemService(ActivityManager::class.java).launcherLargeIconSize
+
     fun buildDnsOffShortcut(shortcutId: String): ShortcutInfoCompat {
         return ShortcutInfoCompat.Builder(context, shortcutId)
             .setShortLabel(context.getString(R.string.dns_off))
@@ -72,7 +75,11 @@ class ShortcutBuilder @Inject constructor(
             .setIntent(intent)
 
         val icon = dnsProvider.icon?.let { iconName ->
-            fileOperations.toBitmap(File(context.iconsDir, iconName))?.let { bitmap ->
+            fileOperations.toBitmap(
+                context = context,
+                file = File(context.iconsDir, iconName),
+                targetSizePx = iconSizePx,
+            )?.let { bitmap ->
                 IconCompat.createWithBitmap(bitmap)
             }
         } ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher_on)

@@ -1,6 +1,7 @@
 package com.flashsphere.privatednsqs.service
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -29,6 +30,7 @@ import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultTileInfoUpdaterTest : BaseTest() {
+    lateinit var resources: Resources
     lateinit var context: Context
     lateinit var fileOperations: FileOperations
     lateinit var settingsRepository: SettingsRepository
@@ -38,7 +40,11 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     fun setup() {
         mockkStatic(Icon::class)
 
+        resources = mockk<Resources>().also {
+            every { it.getDimensionPixelSize(R.dimen.qs_tile_icon_size) } returns 48
+        }
         context = mockk<Context>().also {
+            every { it.resources } returns resources
             every { it.cacheDir } returns File(tempDir, "cache").apply { mkdirs() }
             every { it.filesDir } returns File(tempDir, "data").apply { mkdirs() }
             it.iconsDir.mkdirs()
@@ -172,7 +178,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
         val iconFile = File(context.iconsDir, "test-icon.png")
 
         val bitmap = mockk<Bitmap>()
-        coEvery { fileOperations.toBitmap(iconFile) } returns bitmap
+        coEvery { fileOperations.toBitmap(context, iconFile, 48) } returns bitmap
 
         val tile = mockk<Tile>(relaxed = true)
         val dnsConfig = DnsConfiguration.On("one.one.one.one", null, "test-icon.png")
@@ -188,7 +194,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
             tile.updateTile()
         }
         confirmVerified(tile)
-        coVerify { fileOperations.toBitmap(iconFile) }
+        coVerify { fileOperations.toBitmap(context, iconFile, 48) }
         assertThat(bitmapCapture.captured).isEqualTo(bitmap)
     }
 
@@ -203,7 +209,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
         val iconFile = File(context.iconsDir, "test-icon.png")
 
         val bitmap = mockk<Bitmap>()
-        coEvery { fileOperations.toBitmap(iconFile) } returns bitmap
+        coEvery { fileOperations.toBitmap(context, iconFile, 48) } returns bitmap
 
         val tile = mockk<Tile>(relaxed = true)
         val dnsConfig = DnsConfiguration.On("one.one.one.one", null, "test-icon.png")
@@ -219,7 +225,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
             tile.updateTile()
         }
         confirmVerified(tile)
-        coVerify { fileOperations.toBitmap(iconFile) }
+        coVerify { fileOperations.toBitmap(context, iconFile, 48) }
         assertThat(bitmapCapture.captured).isEqualTo(bitmap)
     }
 
@@ -234,7 +240,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
         val iconFile = File(context.iconsDir, "test-icon.png")
 
         val bitmap = mockk<Bitmap>()
-        coEvery { fileOperations.toBitmap(iconFile) } returns bitmap
+        coEvery { fileOperations.toBitmap(context, iconFile, 48) } returns bitmap
 
         val tile = mockk<Tile>(relaxed = true)
         val dnsConfig = DnsConfiguration.On("one.one.one.one", "Cloudflare", "test-icon.png")
@@ -250,7 +256,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
             tile.updateTile()
         }
         confirmVerified(tile)
-        coVerify { fileOperations.toBitmap(iconFile) }
+        coVerify { fileOperations.toBitmap(context, iconFile, 48) }
         assertThat(bitmapCapture.captured).isEqualTo(bitmap)
     }
 }
