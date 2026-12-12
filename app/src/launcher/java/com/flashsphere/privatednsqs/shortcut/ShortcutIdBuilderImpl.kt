@@ -1,6 +1,6 @@
 package com.flashsphere.privatednsqs.shortcut
 
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.shortcut.ShortcutIdBuilder.Companion.DNS_AUTO_SHORTCUT_ID
 import com.flashsphere.privatednsqs.shortcut.ShortcutIdBuilder.Companion.DNS_OFF_SHORTCUT_ID
 import com.flashsphere.privatednsqs.shortcut.ShortcutIdBuilder.Companion.DNS_PROVIDER_SHORTCUT_ID_PREFIX

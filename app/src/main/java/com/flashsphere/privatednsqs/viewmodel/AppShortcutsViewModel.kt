@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flashsphere.privatednsqs.R
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.shortcut.ShortcutManager
 import com.flashsphere.privatednsqs.shortcut.ShortcutManager.Companion.MAX_SHORTCUTS
 import com.flashsphere.privatednsqs.util.LauncherIconManager
@@ -23,6 +25,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class AppShortcutsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val appRepository: AppRepository,
     private val settingsRepository: SettingsRepository,
     private val launcherIconManager: LauncherIconManager,
     private val shortcutManager: ShortcutManager,
@@ -34,10 +37,11 @@ class AppShortcutsViewModel @Inject constructor(
     val dnsToggleShortcutStateFlow = settingsRepository.getStateFlow(
         viewModelScope, PreferenceKeys.DNS_TOGGLE_SHORTCUT)
 
-    val dnsProviders = settingsRepository.getDnsProvidersFlow().stateIn(
+    val dnsProviders = appRepository.getDnsProvidersFlow().stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = emptyList())
+        initialValue = emptyList(),
+    )
 
     val launcherIconVisibleStateFlow
         get() = launcherIconManager.iconVisibleFlow
@@ -53,7 +57,7 @@ class AppShortcutsViewModel @Inject constructor(
             settingsRepository.getDnsOffShortcutFlow(),
             settingsRepository.getDnsAutoShortcutFlow(),
             settingsRepository.getDnsToggleShortcutFlow(),
-            settingsRepository.getDnsProvidersFlow(),
+            appRepository.getDnsProvidersFlow(),
         ) { launcherVisible, dnsOffShortcut, dnsAutoShortcut, dnsToggleShortcut, dnsProviders ->
             shortcutManager.updateShortcuts(
                 dnsProviders = dnsProviders,
@@ -104,19 +108,15 @@ class AppShortcutsViewModel @Inject constructor(
         shortcutManager.pinDnsToggleShortcut()
     }
 
-    fun updateDnsProviderShortcut(index: Int, checked: Boolean) {
-        val providers = dnsProviders.value.toMutableList()
+    fun updateDnsProviderShortcut(dnsProvider: DnsProvider, checked: Boolean) {
         viewModelScope.launch {
-            val provider = providers[index]
-            providers[index] = provider.copy(shortcutEnabled = checked)
-            settingsRepository.updateDnsProviders(providers)
+            appRepository.setDnsProviderShortcutEnabled(dnsProvider.id, checked)
         }
     }
 
-    fun pinDnsProviderShortcut(index: Int) {
-        val provider = dnsProviders.value[index]
+    fun pinDnsProviderShortcut(item: DnsProvider) {
         viewModelScope.launch {
-            shortcutManager.pinShortcut(provider)
+            shortcutManager.pinShortcut(item)
         }
     }
 

@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
 }
 
 kotlin {
@@ -25,7 +28,7 @@ android {
         targetSdk = 37
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersionName.get()
-        testInstrumentationRunner = "com.flashsphere.privatednsqs.HiltAndroidJUnitRunner"
+        testInstrumentationRunner = "com.flashsphere.privatednsqs.CustomAndroidJUnitRunner"
 
         base.archivesName = "PrivateDnsQS-v${versionName}"
     }
@@ -109,6 +112,21 @@ android {
         warningsAsErrors = true
         abortOnError = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+        managedDevices {
+            localDevices {
+                create("pixel5Api37") {
+                    device = "Pixel 5"
+                    apiLevel = 37
+                    systemImageSource = "google"
+                    pageAlignment = FORCE_16KB_PAGES
+                }
+            }
+        }
+    }
 }
 
 hilt {
@@ -120,6 +138,10 @@ composeCompiler {
     stabilityConfigurationFiles.addAll(
         rootProject.layout.projectDirectory.file("stability_config.conf"),
     )
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -137,6 +159,12 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
+
+    implementation(libs.androidx.sqlite)
+    implementation(libs.androidx.sqlite.bundled)
 
     implementation(libs.kotlinx.coroutines)
     implementation(libs.kotlinx.serialization.json)
@@ -163,7 +191,11 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.assertk)
+    androidTestImplementation(libs.jsonassert)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.hilt.testing)
     kspAndroidTest(libs.hilt.compiler)
 

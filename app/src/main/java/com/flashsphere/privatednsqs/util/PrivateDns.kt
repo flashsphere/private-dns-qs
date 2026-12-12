@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_MODE
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_SPECIFIER
 import com.flashsphere.privatednsqs.hilt.ComputeDispatcher
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.onEach
 @Singleton
 class PrivateDns @Inject constructor(
     @ApplicationContext private val context: Context,
+    appRepository: AppRepository,
     settingsRepository: SettingsRepository,
     @ComputeDispatcher private val computeDispatcher: CoroutineDispatcher,
 ) {
@@ -48,7 +50,7 @@ class PrivateDns @Inject constructor(
         combine(
             settingsRepository.getDnsOffToggleFlow(),
             settingsRepository.getDnsAutoToggleFlow(),
-            settingsRepository.getDnsProvidersFlow(),
+            appRepository.getDnsProvidersFlow(),
         ) { dnsOffToggle, dnsAutoToggle, dnsProviders ->
             val all = mutableListOf<DnsConfiguration>()
             val enabled = mutableListOf<DnsConfiguration>()

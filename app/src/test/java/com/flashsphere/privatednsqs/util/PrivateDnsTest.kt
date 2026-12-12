@@ -15,6 +15,7 @@ import assertk.assertions.isTrue
 import com.flashsphere.privatednsqs.BaseTest
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_MODE
 import com.flashsphere.privatednsqs.PrivateDnsConstants.PRIVATE_DNS_SPECIFIER
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -29,6 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 class PrivateDnsTest : BaseTest() {
     lateinit var context: Context
     lateinit var contentResolver: ContentResolver
+    lateinit var appRepository: AppRepository
     lateinit var settingsRepository: SettingsRepository
 
     @Before
@@ -40,39 +42,41 @@ class PrivateDnsTest : BaseTest() {
         context = mockk<Context>().also {
             every { it.contentResolver } returns contentResolver
         }
+        appRepository = mockk<AppRepository>().also {
+            every { it.getDnsProvidersFlow() } returns emptyFlow()
+        }
         settingsRepository = mockk<SettingsRepository>().also {
             every { it.getDnsOffToggleFlow() } returns emptyFlow()
             every { it.getDnsAutoToggleFlow() } returns emptyFlow()
-            every { it.getDnsProvidersFlow() } returns emptyFlow()
         }
     }
 
     @Test
-    fun hasPermission_granted() = runTest(timeout = 10.seconds) {
+    fun hasPermission_granted() = runTest {
         every { ContextCompat.checkSelfPermission(any(), any()) } returns
                 PackageManager.PERMISSION_GRANTED
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         assertThat(privateDns.hasPermission()).isTrue()
     }
 
     @Test
-    fun hasPermission_denied() = runTest(timeout = 10.seconds) {
+    fun hasPermission_denied() = runTest {
         every { ContextCompat.checkSelfPermission(any(), any()) } returns
                 PackageManager.PERMISSION_DENIED
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         assertThat(privateDns.hasPermission()).isFalse()
     }
 
     @Test
-    fun getCurrentDnsConfig_on() = runTest(timeout = 10.seconds) {
+    fun getCurrentDnsConfig_on() = runTest {
         val configs = createDnsConfigs()
 
         // current dns in configs
         every { Settings.Global.getString(any(), PRIVATE_DNS_MODE) } returns DnsMode.On.value
         every { Settings.Global.getString(any(), PRIVATE_DNS_SPECIFIER) } returns "dns.google"
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         privateDns.getCurrentDnsConfig(configs).also { dnsConfig ->
             assertThat(dnsConfig).isEqualTo(configs[3])
         }
@@ -91,36 +95,36 @@ class PrivateDnsTest : BaseTest() {
     }
 
     @Test
-    fun getCurrentDnsConfig_off() = runTest(timeout = 10.seconds) {
+    fun getCurrentDnsConfig_off() = runTest {
         every { Settings.Global.getString(any(), PRIVATE_DNS_MODE) } returns DnsMode.Off.value
 
         val configs = createDnsConfigs()
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         val dnsConfig = privateDns.getCurrentDnsConfig(configs)
         assertThat(dnsConfig).isEqualTo(configs[0])
     }
 
     @Test
-    fun getCurrentDnsConfig_auto() = runTest(timeout = 10.seconds) {
+    fun getCurrentDnsConfig_auto() = runTest {
         every { Settings.Global.getString(any(), PRIVATE_DNS_MODE) } returns DnsMode.Auto.value
 
         val configs = createDnsConfigs()
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         val dnsConfig = privateDns.getCurrentDnsConfig(configs)
         assertThat(dnsConfig).isEqualTo(configs[1])
     }
 
     @Test
-    fun getNextDnsConfig() = runTest(timeout = 10.seconds) {
+    fun getNextDnsConfig() = runTest {
         val configs = createDnsConfigs()
 
         // from last to first
         every { Settings.Global.getString(any(), PRIVATE_DNS_MODE) } returns DnsMode.On.value
         every { Settings.Global.getString(any(), PRIVATE_DNS_SPECIFIER) } returns "dns.google"
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         privateDns.getNextDnsConfig(configs).also { dnsConfig ->
             assertThat(dnsConfig).isEqualTo(configs[0])
         }
@@ -142,12 +146,12 @@ class PrivateDnsTest : BaseTest() {
     }
 
     @Test
-    fun setDnsConfig_on_with_hostname() = runTest(timeout = 10.seconds) {
+    fun setDnsConfig_on_with_hostname() = runTest {
         every { Settings.Global.putString(any(), any(), any()) } returns true
 
         val dnsConfiguration = DnsConfiguration.On("one.one.one.one", null, null)
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         privateDns.setDnsConfig(dnsConfiguration)
 
         verify {
@@ -157,10 +161,10 @@ class PrivateDnsTest : BaseTest() {
     }
 
     @Test
-    fun setDnsConfig_off() = runTest(timeout = 10.seconds) {
+    fun setDnsConfig_off() = runTest {
         every { Settings.Global.putString(any(), any(), any()) } returns true
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         privateDns.setDnsConfig(DnsConfiguration.Off)
 
         verify {
@@ -169,10 +173,10 @@ class PrivateDnsTest : BaseTest() {
     }
 
     @Test
-    fun setDnsConfig_auto() = runTest(timeout = 10.seconds) {
+    fun setDnsConfig_auto() = runTest {
         every { Settings.Global.putString(any(), any(), any()) } returns true
 
-        val privateDns = PrivateDns(context, settingsRepository, mainDispatcherRule.testDispatcher)
+        val privateDns = PrivateDns(context, appRepository, settingsRepository, mainDispatcherRule.testDispatcher)
         privateDns.setDnsConfig(DnsConfiguration.Auto)
 
         verify {

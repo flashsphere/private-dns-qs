@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.content.pm.ShortcutManagerCompat.FLAG_MATCH_PINNED
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.util.LauncherIconManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
@@ -15,6 +16,7 @@ import timber.log.Timber
 @Singleton
 class ShortcutManager @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val appRepository: AppRepository,
     private val settingsRepository: SettingsRepository,
     private val launcherIconManager: LauncherIconManager,
     private val shortcutIdBuilder: ShortcutIdBuilder,
@@ -43,7 +45,7 @@ class ShortcutManager @Inject constructor(
 
     suspend fun updateShortcuts() {
         updateShortcuts(
-            dnsProviders = settingsRepository.getDnsProviders(),
+            dnsProviders = appRepository.getDnsProviders(),
             showOff = settingsRepository.getDnsOffShortcut(),
             showAuto = settingsRepository.getDnsAutoShortcut(),
             showToggle = settingsRepository.getDnsToggleShortcut(),
