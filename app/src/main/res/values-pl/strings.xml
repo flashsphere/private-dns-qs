@@ -58,8 +58,18 @@
     <string name="add_dns_provider">Dodaj dostawcę DNS</string>
     <string name="app_shortcuts">Skróty aplikacji</string>
     <string name="launcher_icon_no_app_shortcuts">Skróty aplikacji nie są dostępne jeśli ikona aplikacji jest wyłączona. Nadal możesz przypiąć skróty do ekranu głównego.\nAby włączyć skróty aplikacji, należy przywrócić ikonę aplikacji klikając ikonę w prawym góry rogu.</string>
-    <string name="reverting_to">Powrót do %1$s za %2$s</string>
+    <string name="reverting_to">Powrót do %1$s o %2$s</string>
     <string name="quoted_text">“%1$s”</string>
     <string name="revert_now">Przywróć teraz</string>
     <string name="select_duration">Wybierz czas trwania</string>
+    <string name="dns_schedule_channel_name">Tymczasowy DNS</string>
+    <string name="permissions">Uprawnienia</string>
+    <string name="permission_notification">Powiadomienia</string>
+    <string name="permission_notification_desc">Pokaż kiedy twój tymczasowy DNS wygaśnie.</string>
+    <string name="select_time">Ustaw godzinę powrotu</string>
+    <string name="dns_schedule_channel_desc">Pokaż sterowanie tymczasowym DNS</string>
+    <string name="permission_ignore_battery">Ignoruj optymalizację baterii</string>
+    <string name="permission_ignore_battery_desc">Pomaga zapewnić powrót do poprzedniego DNS na czas. Aplikacja pozostaje w trybie bezczynności, dlatego wpływ na baterię jest minimalny.</string>
+    <string name="permission_ignore_battery_help">Otwórz \"Użycie baterii\" i wybierz \"Nieograniczone\"</string>
+    <string name="grant">Przyznaj</string>
 </resources>
