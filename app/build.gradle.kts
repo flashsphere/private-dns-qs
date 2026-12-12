@@ -178,6 +178,7 @@ dependencies {
     androidTestImplementation(libs.assertk)
     androidTestImplementation(libs.jsonassert)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.hilt.testing)
     kspAndroidTest(libs.hilt.compiler)
 

@@ -3,7 +3,7 @@ package com.flashsphere.privatednsqs.viewmodel
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.util.DnsConfigSchedule
 import com.flashsphere.privatednsqs.util.DnsConfiguration
 import com.flashsphere.privatednsqs.util.DnsScheduleDelegate
@@ -20,9 +20,9 @@ import kotlinx.coroutines.launch
 class SelectDnsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val privateDns: PrivateDns,
-    private val settingsRepository: SettingsRepository,
+    private val appRepository: AppRepository,
 ) : ViewModel() {
-    private val dnsScheduleDelegate = DnsScheduleDelegate(context, privateDns, settingsRepository)
+    private val dnsScheduleDelegate = DnsScheduleDelegate(context, privateDns, appRepository)
 
     val dnsConfigsFlow = privateDns.enabledDnsConfigsFlow
         .stateIn(
@@ -37,7 +37,7 @@ class SelectDnsViewModel @Inject constructor(
             started = SharingStarted.Eagerly,
             initialValue = privateDns.getCurrentDnsConfig(emptyList()),
         )
-    val dnsConfigScheduleFlow = settingsRepository.getDnsConfigScheduleFlow()
+    val dnsConfigScheduleFlow = appRepository.getDnsConfigScheduleFlow()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
@@ -57,7 +57,7 @@ class SelectDnsViewModel @Inject constructor(
         privateDns.setDnsConfig(newDnsConfig)
 
         val dnsConfigSchedule = DnsConfigSchedule(currentDnsConfig, revertAtEpochMillis)
-        settingsRepository.updateDnsSchedule(dnsConfigSchedule)
+        appRepository.updateDnsSchedule(dnsConfigSchedule)
         dnsScheduleDelegate.schedule(dnsConfigSchedule)
     }
 

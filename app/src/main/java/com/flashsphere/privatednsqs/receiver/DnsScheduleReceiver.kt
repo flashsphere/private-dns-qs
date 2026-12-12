@@ -7,7 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.util.DnsScheduleDelegate
 import com.flashsphere.privatednsqs.util.PrivateDns
 import dagger.hilt.android.AndroidEntryPoint
@@ -22,11 +22,11 @@ import kotlin.time.Duration.Companion.minutes
 @AndroidEntryPoint
 class DnsScheduleReceiver : BroadcastReceiver() {
     @Inject lateinit var privateDns: PrivateDns
-    @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var appRepository: AppRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         Timber.d("intent = %s", intent.action)
-        val delegate = DnsScheduleDelegate(context, privateDns, settingsRepository)
+        val delegate = DnsScheduleDelegate(context, privateDns, appRepository)
 
         val work: suspend () -> Unit = when (intent.action) {
             ACTION_RUN_NOW -> delegate::runNow

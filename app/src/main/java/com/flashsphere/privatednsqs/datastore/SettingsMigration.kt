@@ -2,9 +2,11 @@ package com.flashsphere.privatednsqs.datastore
 
 import android.content.Context
 import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.room.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsSchedule
 import com.flashsphere.privatednsqs.util.PrivateDns
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -39,27 +41,55 @@ class SettingsMigration(
         }
 
         if (mutablePrefs.contains(PreferenceKeys.DNS_PROVIDERS)) {
-            val existingList = mutablePrefs[PreferenceKeys.DNS_PROVIDERS]?.let {
-                runCatching {
-                    json.decodeFromString<List<DnsProvider>>(it)
-                }.getOrElse { emptyList() }
-            } ?: emptyList()
-
-            Timber.d("Migrating existing %d dns providers", existingList.size)
-            appRepository.addDnsProviders(existingList)
-            mutablePrefs.remove(PreferenceKeys.DNS_PROVIDERS)
+            migrateDnsProviders(mutablePrefs)
         } else {
-            PrivateDns.getHostname(context.contentResolver)
-                ?.takeIf { it.isNotBlank() }
-                ?.let { hostname ->
-                    val dnsProvider = DnsProvider(
-                        hostname = hostname,
-                    )
-                    appRepository.addDnsProvider(dnsProvider)
-                }
+            populateCurrentDnsProvider()
+        }
+
+        if (mutablePrefs.contains(PreferenceKeys.DNS_SCHEDULE)) {
+            migrateDnsSchedule(mutablePrefs)
         }
 
         mutablePrefs[PreferenceKeys.VERSION.key] = PreferenceKeys.VERSION.defaultValue
         return mutablePrefs.toPreferences()
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun migrateDnsProviders(mutablePrefs: MutablePreferences) {
+        val existingList = mutablePrefs[PreferenceKeys.DNS_PROVIDERS]?.let {
+            runCatching {
+                json.decodeFromString<List<DnsProvider>>(it)
+            }.getOrElse { emptyList() }
+        } ?: emptyList()
+
+        Timber.d("Migrating existing %d dns providers", existingList.size)
+        appRepository.addDnsProviders(existingList)
+        mutablePrefs.remove(PreferenceKeys.DNS_PROVIDERS)
+    }
+
+    private suspend fun populateCurrentDnsProvider() {
+        PrivateDns.getHostname(context.contentResolver)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { hostname ->
+                val dnsProvider = DnsProvider(
+                    hostname = hostname,
+                )
+                appRepository.addDnsProvider(dnsProvider)
+            }
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun migrateDnsSchedule(mutablePrefs: MutablePreferences) {
+        mutablePrefs[PreferenceKeys.DNS_SCHEDULE]
+            ?.let {
+                runCatching {
+                    json.decodeFromString<DnsSchedule>(it)
+                }.getOrNull()
+            }?.let { dnsSchedule ->
+                Timber.d("Migrating existing dns schedule")
+                appRepository.updateDnsSchedule(dnsSchedule)
+            }
+
+        mutablePrefs.remove(PreferenceKeys.DNS_SCHEDULE)
     }
 }

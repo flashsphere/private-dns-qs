@@ -5,16 +5,24 @@ import com.flashsphere.privatednsqs.room.AppDatabase
 import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.room.DnsProviderPosition
 import com.flashsphere.privatednsqs.room.DnsProviderUpdate
+import com.flashsphere.privatednsqs.room.DnsSchedule
+import com.flashsphere.privatednsqs.util.DnsConfigSchedule
+import com.flashsphere.privatednsqs.util.DnsConfiguration
+import com.flashsphere.privatednsqs.util.DnsMode
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
 
 @Singleton
 class AppRepository @Inject constructor(
     private val db: AppDatabase,
 ) {
     private val dnsProviderDao = db.dnsProviderDao()
-    
+    private val dnsScheduleDao = db.dnsScheduleDao()
+
     fun getDnsProvidersFlow(): Flow<List<DnsProvider>> {
         return dnsProviderDao.observeAll()
     }
@@ -89,10 +97,61 @@ class AppRepository @Inject constructor(
         dnsProviderDao.setShortcutEnabled(id, enabled)
     }
 
-    suspend fun replaceAll(dnsProviders: List<DnsProvider>) {
+    suspend fun replaceAllDnsProviders(dnsProviders: List<DnsProvider>) {
         db.withWriteTransaction {
             dnsProviderDao.deleteAll()
             addDnsProviders(dnsProviders)
+        }
+    }
+
+    fun getDnsConfigScheduleFlow(): Flow<DnsConfigSchedule?> {
+        return combine(
+            dnsScheduleDao.observe(),
+            dnsProviderDao.observeAll(),
+        ) { schedule, dnsProviders ->
+            if (schedule == null) return@combine null
+
+            val dnsConfig = when (schedule.mode) {
+                DnsMode.Off -> DnsConfiguration.Off
+                DnsMode.Auto -> DnsConfiguration.Auto
+                DnsMode.On -> {
+                    val hostname = schedule.hostname?.takeIf { it.isNotBlank() } ?: return@combine null
+                    val provider = dnsProviders.firstOrNull { it.hostname == hostname }
+                    DnsConfiguration.On(
+                        hostname = provider?.hostname ?: hostname,
+                        label = provider?.label,
+                        icon = provider?.icon,
+                    )
+                }
+            }
+            DnsConfigSchedule(
+                config = dnsConfig,
+                applyAtEpochMillis = schedule.applyAtEpochMillis,
+            )
+        }.distinctUntilChanged()
+    }
+
+    suspend fun getDnsConfigSchedule(): DnsConfigSchedule? {
+        return getDnsConfigScheduleFlow().firstOrNull()
+    }
+
+    suspend fun updateDnsSchedule(dnsConfigSchedule: DnsConfigSchedule) {
+        val (config, applyAtEpochMillis) = dnsConfigSchedule
+        updateDnsSchedule(DnsSchedule(
+            mode = config.mode,
+            hostname = when (config) {
+                is DnsConfiguration.On -> config.hostname
+                else -> null
+            },
+            applyAtEpochMillis = applyAtEpochMillis,
+        ))
+    }
+
+    suspend fun updateDnsSchedule(dnsSchedule: DnsSchedule?) {
+        if (dnsSchedule != null) {
+            dnsScheduleDao.save(dnsSchedule)
+        } else {
+            dnsScheduleDao.delete()
         }
     }
 }

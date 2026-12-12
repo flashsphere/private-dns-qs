@@ -16,6 +16,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import jakarta.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import org.junit.After
 import org.junit.Before
@@ -24,29 +25,11 @@ import java.io.OutputStream
 
 abstract class BaseViewModelTest : BaseTest() {
     lateinit var privateDns: PrivateDns
-    lateinit var imageOperations: ImageOperations
     lateinit var shortcutManager: ShortcutManager
+    @Inject lateinit var imageOperations: ImageOperations
 
     @Before
     fun baseVmTestSetup() {
-        imageOperations = mockk<ImageOperations>().also {
-            coEvery { it.processIcon(any()) } answers {
-                val src = arg<File>(0)
-                val bitmap = mockk<Bitmap>().also { bitmap ->
-                    every { bitmap.compress(any(), any(), any()) } answers {
-                        val outputStream = arg<OutputStream>(2)
-                        src.inputStream().use { input ->
-                            outputStream.use { output ->
-                                input.copyTo(output)
-                            }
-                        }
-                        true
-                    }
-                }
-                Result.success(bitmap)
-            }
-        }
-
         privateDns = mockk<PrivateDns>().also {
             every { it.hasPermission() } returns false
         }
@@ -79,9 +62,6 @@ abstract class BaseViewModelTest : BaseTest() {
     fun createSettingsRepository(scope: CoroutineScope): SettingsRepository {
         return SettingsRepository(
             dataStore = createDataStore(scope),
-            json = json,
-            computeDispatcher = computeDispatcher,
-            appDatabase = appDatabase,
         )
     }
 

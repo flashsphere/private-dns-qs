@@ -2,10 +2,8 @@ package com.flashsphere.privatednsqs
 
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
-import com.flashsphere.privatednsqs.hilt.ComputeDispatcher
 import com.flashsphere.privatednsqs.hilt.IoDispatcher
 import com.flashsphere.privatednsqs.repository.AppRepository
-import com.flashsphere.privatednsqs.repository.SettingsRepository
 import com.flashsphere.privatednsqs.room.AppDatabase
 import com.flashsphere.privatednsqs.util.FileOperations
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,11 +26,9 @@ abstract class BaseTest {
     @Inject @ApplicationContext lateinit var context: Context
     @Inject lateinit var appDatabase: AppDatabase
     @Inject lateinit var appRepository: AppRepository
-    @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var json: Json
     @Inject lateinit var fileOperations: FileOperations
     @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
-    @Inject @ComputeDispatcher lateinit var computeDispatcher: CoroutineDispatcher
 
     lateinit var testContext: Context
 

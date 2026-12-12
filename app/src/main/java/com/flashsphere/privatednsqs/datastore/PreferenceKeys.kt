@@ -19,7 +19,6 @@ object PreferenceKeys {
     val DNS_OFF_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_off"), true)
     val DNS_AUTO_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_auto"), true)
     val DNS_TOGGLE_SHORTCUT = PreferenceKey(booleanPreferencesKey("shortcut_toggle"), true)
-    val DNS_SCHEDULE = PreferenceKey(stringPreferencesKey("dns_schedule"), "")
 
     @Deprecated("Not used since migrating to datastore")
     val FIRST_RUN = booleanPreferencesKey("first_run")
@@ -29,6 +28,8 @@ object PreferenceKeys {
     val DNS_PROVIDERS = stringPreferencesKey("dns_providers")
     @Deprecated("Deprecated since version 3")
     val ID_SEQUENCE = longPreferencesKey("id_sequence")
+    @Deprecated("Deprecated since version 3")
+    val DNS_SCHEDULE = stringPreferencesKey("dns_schedule")
 }
 
 class PreferenceKey<T>(

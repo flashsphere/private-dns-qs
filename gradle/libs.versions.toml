@@ -48,6 +48,7 @@ androidx-compose-foundation = { module = "androidx.compose.foundation:foundation
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidxRoom" }
+androidx-room-testing = { module = "androidx.room3:room3-testing", version.ref = "androidxRoom" }
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidxSqlite" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTest" }

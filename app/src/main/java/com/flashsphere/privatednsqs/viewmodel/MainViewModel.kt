@@ -348,7 +348,7 @@ class MainViewModel @Inject constructor(
                         settingsRepository.updateDnsOffShortcut(snapshot.dnsOffShortcut)
                         settingsRepository.updateDnsAutoShortcut(snapshot.dnsAutoShortcut)
                         settingsRepository.updateDnsToggleShortcut(snapshot.dnsToggleShortcut)
-                        appRepository.replaceAll(snapshot.dnsProviders
+                        appRepository.replaceAllDnsProviders(snapshot.dnsProviders
                             .map {
                                 // decode base64 icon to a file in the cache dir
                                 val iconFile = it.iconBase64?.let { iconBase64 ->
