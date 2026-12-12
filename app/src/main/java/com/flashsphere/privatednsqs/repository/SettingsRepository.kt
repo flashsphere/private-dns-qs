@@ -2,8 +2,8 @@ package com.flashsphere.privatednsqs.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import com.flashsphere.privatednsqs.datastore.DnsSchedule
-import com.flashsphere.privatednsqs.datastore.ImageIdGenerator
 import com.flashsphere.privatednsqs.datastore.PreferenceKey
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.datastore.get
@@ -37,7 +37,13 @@ class SettingsRepository @Inject constructor(
     private val appDatabase: AppDatabase,
 ) {
     suspend fun getNextImageId(): Long {
-        return ImageIdGenerator.getNextId(dataStore)
+        val pref = PreferenceKeys.IMAGE_ID_SEQUENCE
+        var nextId = 0L
+        dataStore.edit { prefs ->
+            nextId = (prefs[pref.key] ?: pref.defaultValue) + 1
+            prefs[pref.key] = nextId
+        }
+        return nextId
     }
 
     private fun <T> getFlow(pref: PreferenceKey<T>): Flow<T> {
