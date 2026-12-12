@@ -2,7 +2,7 @@ package com.flashsphere.privatednsqs.hilt
 
 import android.content.Context
 import androidx.room3.Room
-import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.flashsphere.privatednsqs.room.AppDatabase
 import dagger.Module
 import dagger.Provides
@@ -20,7 +20,7 @@ object DatabaseModule {
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): AppDatabase {
         return Room.databaseBuilder<AppDatabase>(context, "app_database.db")
-            .setDriver(AndroidSQLiteDriver())
+            .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(ioDispatcher)
             .build()
     }

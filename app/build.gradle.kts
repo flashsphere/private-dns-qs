@@ -146,6 +146,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
 
+    implementation(libs.androidx.sqlite)
+    implementation(libs.androidx.sqlite.bundled)
+
     implementation(libs.kotlinx.coroutines)
     implementation(libs.kotlinx.serialization.json)
 

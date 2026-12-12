@@ -11,6 +11,7 @@ androidxNavigationEvent = "1.2.0"
 androidxAnnotation = "1.11.0"
 androidxComposeBom = "2026.12.00"
 androidxRoom = "3.0.3"
+androidxSqlite = "2.7.1"
 androidxTest = "1.7.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxJson = "1.13.0"
@@ -47,6 +48,8 @@ androidx-compose-foundation = { module = "androidx.compose.foundation:foundation
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidxRoom" }
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidxSqlite" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTest" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTest" }
 androidx-test-rules = { module = "androidx.test:rules", version.ref = "androidxTest" }
