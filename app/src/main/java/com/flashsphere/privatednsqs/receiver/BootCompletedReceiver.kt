@@ -3,7 +3,7 @@ package com.flashsphere.privatednsqs.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.util.DnsScheduleDelegate
 import com.flashsphere.privatednsqs.util.PrivateDns
 import dagger.hilt.android.AndroidEntryPoint
@@ -16,13 +16,13 @@ import timber.log.Timber
 @AndroidEntryPoint
 class BootCompletedReceiver : BroadcastReceiver() {
     @Inject lateinit var privateDns: PrivateDns
-    @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var appRepository: AppRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         if (!SUPPORTED_ACTIONS.contains(intent.action)) return
 
         Timber.d("intent = %s", intent.action)
-        val dnsScheduleDelegate = DnsScheduleDelegate(context, privateDns, settingsRepository)
+        val dnsScheduleDelegate = DnsScheduleDelegate(context, privateDns, appRepository)
 
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.Main.immediate).launch {

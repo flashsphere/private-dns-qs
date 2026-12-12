@@ -40,8 +40,8 @@ class SettingsMigrationTest : BaseTest() {
         val migration = SettingsMigration(context, json, appRepository)
 
         dataStoreScope.coroutineContext.job.cancelAndJoin()
-        dataStoreScope = createDataStoreScope(ioDispatcher)
-        dataStore = createDataStore(tempDir, dataStoreScope, listOf(migration))
+        dataStoreScope = createDataStoreScope()
+        dataStore = createDataStore(migrations = listOf(migration))
 
         val prefs = dataStore.data.first()
         assertThat(prefs[PreferenceKeys.VERSION.key]).isEqualTo(PreferenceKeys.VERSION.defaultValue)
@@ -67,8 +67,8 @@ class SettingsMigrationTest : BaseTest() {
         }
 
         dataStoreScope.coroutineContext.job.cancelAndJoin()
-        dataStoreScope = createDataStoreScope(ioDispatcher)
-        dataStore = createDataStore(tempDir, dataStoreScope, listOf(migration))
+        dataStoreScope = createDataStoreScope()
+        dataStore = createDataStore(migrations = listOf(migration))
 
         val prefs = dataStore.data.first()
         assertThat(prefs[PreferenceKeys.VERSION.key]).isEqualTo(PreferenceKeys.VERSION.defaultValue)
@@ -117,8 +117,8 @@ class SettingsMigrationTest : BaseTest() {
 
         dataStoreScope.coroutineContext.job.cancelAndJoin()
 
-        dataStoreScope = createDataStoreScope(ioDispatcher)
-        dataStore = createDataStore(tempDir, dataStoreScope, listOf(migration))
+        dataStoreScope = createDataStoreScope()
+        dataStore = createDataStore(migrations = listOf(migration))
 
         val prefs = dataStore.data.first()
         assertThat(prefs[PreferenceKeys.VERSION.key]).isEqualTo(PreferenceKeys.VERSION.defaultValue)

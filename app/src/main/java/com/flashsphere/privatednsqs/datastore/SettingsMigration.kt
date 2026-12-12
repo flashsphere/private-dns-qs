@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.room.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsSchedule
 import com.flashsphere.privatednsqs.util.PrivateDns
 import kotlinx.serialization.json.Json
 import timber.log.Timber
@@ -46,6 +47,10 @@ class SettingsMigration(
             migrateDnsProviders(mutablePrefs)
         }
 
+        if (mutablePrefs.contains(PreferenceKeys.DNS_SCHEDULE)) {
+            migrateDnsSchedule(mutablePrefs)
+        }
+
         if (mutablePrefs[PreferenceKeys.VERSION.key] == null) {
             populateCurrentDnsProvider()
         }
@@ -77,5 +82,19 @@ class SettingsMigration(
                 Timber.d("Populating current dns providers")
                 appRepository.addDnsProvider(dnsProvider)
             }
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun migrateDnsSchedule(mutablePrefs: MutablePreferences) {
+        val existingDnsSchedule = mutablePrefs[PreferenceKeys.DNS_SCHEDULE]?.let {
+            runCatching {
+                json.decodeFromString<DnsSchedule>(it)
+            }.getOrNull()
+        } ?: return
+
+        Timber.d("Migrating existing dns schedule")
+        appRepository.updateDnsSchedule(existingDnsSchedule)
+
+        mutablePrefs.remove(PreferenceKeys.DNS_SCHEDULE)
     }
 }

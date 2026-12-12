@@ -19,7 +19,7 @@ import com.flashsphere.privatednsqs.receiver.DnsScheduleReceiver.Companion.creat
 import com.flashsphere.privatednsqs.receiver.DnsScheduleReceiver.Companion.createExtend5MinPendingIntent
 import com.flashsphere.privatednsqs.receiver.DnsScheduleReceiver.Companion.createRunNowPendingIntent
 import com.flashsphere.privatednsqs.receiver.NotificationUpdateReceiver
-import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.ui.NoPermissionMessage
 import timber.log.Timber
 import java.util.Locale
@@ -29,14 +29,14 @@ import kotlin.time.Duration.Companion.minutes
 class DnsScheduleDelegate(
     context: Context,
     private val privateDns: PrivateDns,
-    private val settingsRepository: SettingsRepository,
+    private val appRepository: AppRepository,
 ) {
     private val applicationContext = context.applicationContext
     private val alarmManager = applicationContext.getSystemService(AlarmManager::class.java)
     private val notificationManager = NotificationManagerCompat.from(applicationContext)
 
     suspend fun ensureScheduled() {
-        settingsRepository.getDnsConfigSchedule()?.let {
+        appRepository.getDnsConfigSchedule()?.let {
             if (it.applyAtEpochMillis <= System.currentTimeMillis()) {
                 runNow(it)
             } else {
@@ -75,7 +75,7 @@ class DnsScheduleDelegate(
             NotificationUpdateReceiver.configure(applicationContext, false)
             return
         }
-        val dnsConfigSchedule = settingsRepository.getDnsConfigSchedule() ?: return
+        val dnsConfigSchedule = appRepository.getDnsConfigSchedule() ?: return
         postNotification(dnsConfigSchedule)
     }
 
@@ -112,7 +112,7 @@ class DnsScheduleDelegate(
 
     suspend fun runNow() {
         notificationManager.cancel(R.id.dns_schedule_notification_id)
-        settingsRepository.getDnsConfigSchedule()?.let {
+        appRepository.getDnsConfigSchedule()?.let {
             runNow(it)
         }
     }
@@ -125,16 +125,16 @@ class DnsScheduleDelegate(
         } else if (notificationManager.areNotificationsEnabled()) {
             notificationManager.notify(R.id.dns_schedule_notification_id, buildNoPermissionNotification())
         }
-        settingsRepository.updateDnsSchedule(null)
+        appRepository.updateDnsSchedule(null)
     }
 
     suspend fun extend(duration: Duration) {
-        settingsRepository.getDnsConfigSchedule()?.let {
+        appRepository.getDnsConfigSchedule()?.let {
             Timber.d("extend schedule by %s", duration)
             alarmManager.cancel(createRunNowPendingIntent(applicationContext))
 
             val updatedSchedule = it.copy(applyAtEpochMillis = it.applyAtEpochMillis + duration.inWholeMilliseconds)
-            settingsRepository.updateDnsSchedule(updatedSchedule)
+            appRepository.updateDnsSchedule(updatedSchedule)
             schedule(updatedSchedule)
         }
     }
@@ -144,7 +144,7 @@ class DnsScheduleDelegate(
         alarmManager.cancel(createRunNowPendingIntent(applicationContext))
         NotificationUpdateReceiver.configure(applicationContext, false)
         notificationManager.cancel(R.id.dns_schedule_notification_id)
-        settingsRepository.updateDnsSchedule(null)
+        appRepository.updateDnsSchedule(null)
     }
 
     private fun buildNoPermissionNotification(): Notification {
