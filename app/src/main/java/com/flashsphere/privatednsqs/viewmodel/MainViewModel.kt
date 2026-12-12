@@ -9,10 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.flashsphere.privatednsqs.backup.DnsProviderSnapshot
 import com.flashsphere.privatednsqs.backup.SettingsSnapshot
 import com.flashsphere.privatednsqs.backup.SettingsSnapshotV1
-import com.flashsphere.privatednsqs.datastore.DnsProvider
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.hilt.IoDispatcher
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.shortcut.ShortcutManager
 import com.flashsphere.privatednsqs.ui.BackupCompleted
 import com.flashsphere.privatednsqs.ui.BackupFailed
@@ -55,6 +56,7 @@ class MainViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val fileOperations: FileOperations,
     private val imageOperations: ImageOperations,
+    private val appRepository: AppRepository,
     private val settingsRepository: SettingsRepository,
     private val shortcutManager: ShortcutManager,
     savedStateHandle: SavedStateHandle,
@@ -79,7 +81,7 @@ class MainViewModel @Inject constructor(
     val dnsAutoAsInactiveTileStateFlow = settingsRepository.getStateFlow(viewModelScope, PreferenceKeys.DNS_AUTO_AS_INACTIVE_TILE)
 
     init {
-        settingsRepository.getDnsProvidersFlow()
+        appRepository.getDnsProvidersFlow()
             .onEach { providers ->
                 dnsProviders.clear()
                 dnsProviders.addAll(providers)
@@ -139,17 +141,15 @@ class MainViewModel @Inject constructor(
         val trimmedHost = hostname.trim()
         if (trimmedHost.isEmpty()) return
 
-        val providers = dnsProviders.toMutableList()
         viewModelScope.launch {
             Timber.d("Adding '%s' (label: %s)", hostname, label)
             val dnsProvider = createDnsProvider(
                 hostname = trimmedHost,
                 label = label?.trim(),
                 enabled = true,
-                iconFile = iconFile
+                iconFile = iconFile,
             )
-            providers.add(dnsProvider)
-            settingsRepository.updateDnsProviders(providers)
+            appRepository.addDnsProvider(dnsProvider)
         }
     }
 
@@ -158,10 +158,9 @@ class MainViewModel @Inject constructor(
         label: String? = null,
         shortcutEnabled: Boolean = false,
         enabled: Boolean = true,
-        iconFile: File? = null
+        iconFile: File? = null,
+        position: Int = 0,
     ): DnsProvider {
-        val id = settingsRepository.getNextId()
-
         val iconFilename = if (iconFile != null && iconFile.exists()) {
             val filename = iconFile.name.ifBlank { "${settingsRepository.getNextImageId()}.png" }
             fileOperations.move(iconFile, File(context.iconsDir, filename))
@@ -171,26 +170,21 @@ class MainViewModel @Inject constructor(
         }
 
         return DnsProvider(
-            id = id,
             hostname = hostname,
             label = label,
             shortcutEnabled = shortcutEnabled,
             enabled = enabled,
             icon = iconFilename,
+            position = position,
         )
     }
 
-    fun updateDnsProvider(index: Int, hostname: String, label: String? = null, iconFile: File? = null) {
-        if (index >= dnsProviders.size) return
-
+    fun updateDnsProvider(dnsProvider: DnsProvider, hostname: String, label: String? = null, iconFile: File? = null) {
         val trimmedHost = hostname.trim()
         if (trimmedHost.isEmpty()) return
 
-        val providers = dnsProviders.toMutableList()
         viewModelScope.launch {
-            val provider = providers[index]
-
-            provider.icon
+            dnsProvider.icon
                 ?.let { File(context.iconsDir, it) }
                 ?.takeIf { it != iconFile }
                 ?.let { fileOperations.delete(it) }
@@ -201,23 +195,19 @@ class MainViewModel @Inject constructor(
                 filename
             }
 
-            providers[index] = provider.copy(hostname = trimmedHost, label = label?.trim(), icon = iconFilename)
-            Timber.d("Updating '%s' to '%s' (label: %s)", provider, trimmedHost, label)
+            val updated = dnsProvider.copy(hostname = trimmedHost, label = label?.trim(), icon = iconFilename)
+            Timber.d("Updating '%s' to '%s' (label: %s)", dnsProvider, trimmedHost, label)
 
-            settingsRepository.updateDnsProviders(providers)
-            shortcutManager.updateShortcut(providers[index])
+            appRepository.updateDnsProvider(updated)
+            shortcutManager.updateShortcut(updated)
         }
     }
 
-    fun deleteDnsProvider(index: Int) {
-        if (index >= dnsProviders.size) return
-
-        val providers = dnsProviders.toMutableList()
-        val provider = providers.removeAt(index)
-        Timber.d("Deleting '%s'", provider)
+    fun deleteDnsProvider(dnsProvider: DnsProvider) {
+        Timber.d("Deleting '%s'", dnsProvider)
 
         viewModelScope.launch {
-            val newIconFilePath = provider.icon
+            val newIconFilePath = dnsProvider.icon
                 ?.let { icon ->
                     // move existing icon to cache dir
                     val currentFile = File(context.iconsDir, icon)
@@ -228,47 +218,37 @@ class MainViewModel @Inject constructor(
                     newFile.absolutePathIfExists
                 }
 
-            settingsRepository.updateDnsProviders(providers)
+            appRepository.removeDnsProvider(dnsProvider)
 
-            val updatedProvider = provider.copy(icon = newIconFilePath)
+            val updatedProvider = dnsProvider.copy(icon = newIconFilePath)
             shortcutManager.disableShortcut(updatedProvider)
-            snackbarMessages.emit(DnsProviderDeleted(index, updatedProvider))
+            snackbarMessages.emit(DnsProviderDeleted(updatedProvider))
         }
     }
 
-    fun restoreDnsProvider(index: Int, deleted: DnsProvider) {
+    fun restoreDnsProvider(deleted: DnsProvider) {
         if (!validateDnsProvider(deleted.hostname)) return
 
-        val providers = dnsProviders.toMutableList()
         viewModelScope.launch {
-            val provider = createDnsProvider(
+            val dnsProvider = createDnsProvider(
                 hostname = deleted.hostname,
                 label = deleted.label,
                 shortcutEnabled = deleted.shortcutEnabled,
                 enabled = deleted.enabled,
                 iconFile = deleted.icon?.let { File(it) },
+                position =  deleted.position,
             )
-            if (index >= providers.size) {
-                providers.add(provider)
-            } else {
-                providers.add(index, provider)
-            }
-            Timber.d("Restoring '%s' with a new id", deleted)
-            settingsRepository.updateDnsProviders(providers)
-            shortcutManager.updateShortcut(provider)
+            val updated = appRepository.addDnsProvider(dnsProvider)
+            Timber.d("Restoring '%s' with a new id", updated)
+            shortcutManager.updateShortcut(updated)
         }
     }
 
-    fun toggleDnsProvider(index: Int, enabled: Boolean) {
-        if (index >= dnsProviders.size) return
-
-        val providers = dnsProviders.toMutableList()
-        val provider = providers[index]
-        providers[index] = provider.copy(enabled = enabled)
-        Timber.d("Toggling '%s' to %s", provider, enabled)
+    fun toggleDnsProvider(dnsProvider: DnsProvider, enabled: Boolean) {
+        Timber.d("Toggling '%s' to %s", dnsProvider, enabled)
 
         viewModelScope.launch {
-            settingsRepository.updateDnsProviders(providers)
+            appRepository.setDnsProviderEnabled(dnsProvider.id, enabled)
         }
     }
 
@@ -280,7 +260,7 @@ class MainViewModel @Inject constructor(
 
     fun reorderDnsProviders() {
         val providers = dnsProviders.toList()
-        viewModelScope.launch { settingsRepository.updateDnsProviders(providers) }
+        viewModelScope.launch { appRepository.updatePositions(providers) }
     }
 
     fun getSuggestions(text: String): Set<String> {
@@ -368,7 +348,7 @@ class MainViewModel @Inject constructor(
                         settingsRepository.updateDnsOffShortcut(snapshot.dnsOffShortcut)
                         settingsRepository.updateDnsAutoShortcut(snapshot.dnsAutoShortcut)
                         settingsRepository.updateDnsToggleShortcut(snapshot.dnsToggleShortcut)
-                        settingsRepository.updateDnsProviders(snapshot.dnsProviders
+                        appRepository.replaceAll(snapshot.dnsProviders
                             .map {
                                 // decode base64 icon to a file in the cache dir
                                 val iconFile = it.iconBase64?.let { iconBase64 ->

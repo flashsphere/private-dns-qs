@@ -1,5 +1,6 @@
 package com.flashsphere.privatednsqs.viewmodel
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.endsWith
 import assertk.assertions.isEmpty
@@ -9,50 +10,53 @@ import assertk.assertions.isGreaterThan
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import com.flashsphere.privatednsqs.BaseViewModelTest
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.countEntries
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.ui.DnsProviderDeleted
 import com.flashsphere.privatednsqs.util.iconsDir
+import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.coVerify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeleteDnsProviderTest : BaseViewModelTest() {
-
     @Test
     fun deleteDnsProvider() = runTest(timeout = 10.seconds) {
         val currentIcon = File(context.iconsDir, "test-icon.png").apply {
-            copyFromResources("/icons/icon.png", this)
+            copyFromAssets("icons/icon.png", this)
         }
 
         val settingsRepository = createSettingsRepository(backgroundScope)
-        settingsRepository.updateDnsProviders(listOf(
+        val dnsProviders = appRepository.addDnsProviders(listOf(
             DnsProvider(
-                id = settingsRepository.getNextId(),
                 hostname = "one.one.one.one",
                 enabled = true,
                 icon = currentIcon.name,
             ),
         ))
-        runCurrent()
+        advanceUntilIdle()
 
         val viewModel = createViewModel(settingsRepository)
-        runCurrent()
+        advanceUntilIdle()
 
         val deferred = async {
             viewModel.snackbarMessages.first()
         }
 
-        viewModel.deleteDnsProvider(0)
-        runCurrent()
+        viewModel.deleteDnsProvider(dnsProviders[0])
+        advanceUntilIdle()
 
-        settingsRepository.getDnsProviders().let { dnsProviders ->
+        appRepository.getDnsProviders().let { dnsProviders ->
             assertThat(dnsProviders).isEmpty()
             assertThat(currentIcon.exists()).isFalse()
 
@@ -69,11 +73,11 @@ class DeleteDnsProviderTest : BaseViewModelTest() {
             assertThat(dnsProvider.enabled).isEqualTo(true)
             assertThat(dnsProvider.icon).isNotNull().endsWith(".png")
             assertThat(File(dnsProvider.icon!!).readBytes())
-                .isEqualTo(getFromResources("/icons/icon.png").readBytes())
+                .isEqualTo(readFromAssetsAsBytes("icons/icon.png"))
         }
 
-        assertThat(context.iconsDir.listFiles()!!.count()).isEqualTo(0)
-        assertThat(context.cacheDir.listFiles()!!.count()).isEqualTo(1)
+        assertThat(context.iconsDir.countEntries()).isEqualTo(0)
+        assertThat(context.cacheDir.countEntries(".png")).isEqualTo(1)
 
         coVerify(exactly = 1) {
             shortcutManager.disableShortcut(message.dnsProvider)

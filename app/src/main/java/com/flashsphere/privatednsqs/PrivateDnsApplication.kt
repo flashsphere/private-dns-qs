@@ -36,6 +36,7 @@ class PrivateDnsApplication : Application(), SingletonImageLoader.Factory {
         createNotificationChannel()
 
         if (BuildConfig.DEBUG) {
+            System.setProperty("kotlinx.coroutines.debug", "on")
             Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.SourceInformation)
         } else {
             Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)

@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.ui.theme.AppTheme
 import com.flashsphere.privatednsqs.ui.theme.AppTypography
 import com.flashsphere.privatednsqs.viewmodel.MainViewModel
@@ -126,10 +126,10 @@ private fun MainScreen(
     getDnsSuggestions: (text: String) -> Set<String>,
     validateDnsProvider: (hostname: String) -> Boolean,
     addDnsProvider: (hostname: String, label: String?,  icon: File?) -> Unit,
-    updateDnsProvider: (index: Int, hostname: String, label: String?, icon: File?) -> Unit,
-    toggleDnsProvider: (index: Int, enabled: Boolean) -> Unit,
-    deleteDnsProvider: (index: Int) -> Unit,
-    restoreDnsProvider: (index: Int, deleted: DnsProvider) -> Unit,
+    updateDnsProvider: (DnsProvider, hostname: String, label: String?, icon: File?) -> Unit,
+    toggleDnsProvider: (DnsProvider, enabled: Boolean) -> Unit,
+    deleteDnsProvider: (DnsProvider) -> Unit,
+    restoreDnsProvider: (DnsProvider) -> Unit,
     reorderDnsProvider: (fromIndex: Int, toIndex: Int) -> Unit,
     reorderDnsProviders: () -> Unit,
     requireUnlockStateFlow: StateFlow<Boolean>,
@@ -152,8 +152,8 @@ private fun MainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val showAddDnsDialog = rememberSaveable { mutableStateOf(false) }
-    val showEditDnsDialog = rememberSaveable(stateSaver = indexedValueSaver()) {
-        mutableStateOf<IndexedValue<DnsProvider>?>(null)
+    val showEditDnsDialog = rememberSaveable {
+        mutableStateOf<DnsProvider?>(null)
     }
 
     LaunchedEffect(Unit) {
@@ -177,7 +177,7 @@ private fun MainScreen(
                     )
                     when (result) {
                         SnackbarResult.ActionPerformed -> {
-                            restoreDnsProvider(message.index, message.dnsProvider)
+                            restoreDnsProvider(message.dnsProvider)
                         }
                         SnackbarResult.Dismissed -> {
                             deleteFile(message.dnsProvider.icon)
@@ -253,23 +253,22 @@ private fun MainScreen(
                         )
                     }
                 }
-                itemsIndexed(
+                items(
                     items = dnsProviders,
-                    key = { _, item -> item.id },
-                    contentType = { _, _ -> "dns_provider" }
-                ) { index, item ->
+                    key = { item -> item.id },
+                    contentType = { "dns_provider" }
+                ) { item ->
                     ReorderableItem(reorderableLazyListState, key = item.id) { isDragging ->
                         val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
                         Surface(shadowElevation = elevation) {
                             DnsProviderItem(
                                 dnsProvider = item,
-                                index = index,
                                 scope = this,
-                                onToggle = { toggleDnsProvider(index, !item.enabled) },
+                                onToggle = { toggleDnsProvider(item, !item.enabled) },
                                 canReorder = dnsProviders.size > 1,
                                 onReorder = reorderDnsProviders,
-                                onEdit = { showEditDnsDialog.value = IndexedValue(index, item) },
-                                onDelete = deleteDnsProvider,
+                                onEdit = { showEditDnsDialog.value = item },
+                                onDelete = { deleteDnsProvider(item) },
                             )
                         }
                     }
@@ -367,7 +366,6 @@ private fun MainScreenPreview() {
     val requireUnlock = remember { MutableStateFlow(false) }
     val showInTileTitleStateFlow = remember { MutableStateFlow(false) }
     val dnsAutoAsInactiveTile = remember { MutableStateFlow(false) }
-    val showTemporaryDnsStateFlow = remember { MutableStateFlow(true) }
 
     MainScreen(
         openHelpDialogFlow = openHelpDialogFlow,
@@ -384,7 +382,7 @@ private fun MainScreenPreview() {
         updateDnsProvider = { _, _, _, _ -> },
         toggleDnsProvider = { _, _ -> },
         deleteDnsProvider = { _ -> },
-        restoreDnsProvider = { _, _ -> },
+        restoreDnsProvider = {},
         reorderDnsProvider = { _, _ -> },
         reorderDnsProviders = {},
         requireUnlockStateFlow = requireUnlock,

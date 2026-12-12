@@ -1,29 +1,31 @@
 package com.flashsphere.privatednsqs.viewmodel
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import com.flashsphere.privatednsqs.BaseViewModelTest
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
+import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
 import kotlin.time.Duration.Companion.seconds
 
+@HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuggestionsTest : BaseViewModelTest() {
-
     @Test
     fun getSuggestions_return_all_suggestions_if_text_is_empty() = runTest(timeout = 10.seconds) {
-        val settingsRepository = createSettingsRepository(backgroundScope)
-
-        val viewModel = createViewModel(settingsRepository)
-        runCurrent()
+        val viewModel = createViewModel(createSettingsRepository(backgroundScope))
+        advanceUntilIdle()
 
         val suggestions = viewModel.getSuggestions("")
-        runCurrent()
+        advanceUntilIdle()
 
         assertThat(suggestions).hasSize(suggestions.size)
         assertThat(suggestions).isEqualTo(suggestions)
@@ -31,13 +33,11 @@ class SuggestionsTest : BaseViewModelTest() {
 
     @Test
     fun getSuggestions_return_matched_suggestions_based_on_text() = runTest(timeout = 10.seconds) {
-        val settingsRepository = createSettingsRepository(backgroundScope)
-
-        val viewModel = createViewModel(settingsRepository)
-        runCurrent()
+        val viewModel = createViewModel(createSettingsRepository(backgroundScope))
+        advanceUntilIdle()
 
         val suggestions = viewModel.getSuggestions("mullvad")
-        runCurrent()
+        advanceUntilIdle()
 
         assertThat(suggestions).hasSize(6)
         assertThat(suggestions).isEqualTo(setOf(
@@ -52,22 +52,20 @@ class SuggestionsTest : BaseViewModelTest() {
 
     @Test
     fun getSuggestions_exclude_items_from_existing_dns_providers() = runTest(timeout = 10.seconds) {
-        val settingsRepository = createSettingsRepository(backgroundScope)
-        settingsRepository.updateDnsProviders(listOf(
+        appRepository.addDnsProviders(listOf(
             DnsProvider(
-                id = settingsRepository.getNextId(),
                 hostname = "dns.mullvad.net",
                 enabled = true,
                 icon = null,
             ),
         ))
-        runCurrent()
+        advanceUntilIdle()
 
-        val viewModel = createViewModel(settingsRepository)
-        runCurrent()
+        val viewModel = createViewModel(createSettingsRepository(backgroundScope))
+        advanceUntilIdle()
 
         val suggestions = viewModel.getSuggestions("mullvad")
-        runCurrent()
+        advanceUntilIdle()
 
         assertThat(suggestions).hasSize(5)
         assertThat(suggestions).isEqualTo(setOf(
@@ -81,13 +79,11 @@ class SuggestionsTest : BaseViewModelTest() {
 
     @Test
     fun getSuggestions_does_not_return_results_when_text_exactly_matches_suggestions() = runTest(timeout = 10.seconds) {
-        val settingsRepository = createSettingsRepository(backgroundScope)
-
-        val viewModel = createViewModel(settingsRepository)
-        runCurrent()
+        val viewModel = createViewModel(createSettingsRepository(backgroundScope))
+        advanceUntilIdle()
 
         val suggestions = viewModel.getSuggestions("one.one.one.one")
-        runCurrent()
+        advanceUntilIdle()
 
         assertThat(suggestions).isEmpty()
     }

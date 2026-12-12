@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.ui.theme.AppTheme
 import com.flashsphere.privatednsqs.ui.theme.AppTypography
 import com.flashsphere.privatednsqs.util.absolutePathIfExists
@@ -109,8 +109,8 @@ private fun AppShortcutsScreen(
     onDnsToggleChecked: (checked: Boolean) -> Unit,
     onPinDnsToggle: () -> Unit,
     dnsProvidersStateFlow: StateFlow<List<DnsProvider>>,
-    onDnsProviderChecked: (index: Int, checked: Boolean) -> Unit,
-    onPinDnsProvider: (index: Int) -> Unit,
+    onDnsProviderChecked: (DnsProvider, checked: Boolean) -> Unit,
+    onPinDnsProvider: (DnsProvider) -> Unit,
     launcherIconVisibleStateFlow: StateFlow<Boolean>,
     toggleLauncherIcon: () -> Unit,
     pinShortcutSupported: Boolean,
@@ -213,15 +213,15 @@ private fun AppShortcutsScreen(
                         )
                     }
                 }
-                itemsIndexed(
+                items(
                     items = dnsProviders,
-                    key = { _, item -> item.id },
-                    contentType = { _, _ -> "dns_provider" }
-                ) { index, item ->
+                    key = { item -> item.id },
+                    contentType = { "dns_provider" }
+                ) { item ->
                     DnsProviderShortcutItem(
                         dnsProvider = item,
-                        onChecked = { onDnsProviderChecked(index, !item.shortcutEnabled) },
-                        onPin = { onPinDnsProvider(index) },
+                        onChecked = { onDnsProviderChecked(item, it) },
+                        onPin = { onPinDnsProvider(item) },
                         shortcutsSupported = shortcutsSupported,
                         pinSupported = pinShortcutSupported,
                     )

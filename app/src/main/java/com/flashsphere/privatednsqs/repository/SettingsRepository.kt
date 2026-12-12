@@ -2,15 +2,14 @@ package com.flashsphere.privatednsqs.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import com.flashsphere.privatednsqs.datastore.DnsProvider
 import com.flashsphere.privatednsqs.datastore.DnsSchedule
-import com.flashsphere.privatednsqs.datastore.IdGenerator
 import com.flashsphere.privatednsqs.datastore.ImageIdGenerator
 import com.flashsphere.privatednsqs.datastore.PreferenceKey
 import com.flashsphere.privatednsqs.datastore.PreferenceKeys
 import com.flashsphere.privatednsqs.datastore.get
 import com.flashsphere.privatednsqs.datastore.update
 import com.flashsphere.privatednsqs.hilt.ComputeDispatcher
+import com.flashsphere.privatednsqs.room.AppDatabase
 import com.flashsphere.privatednsqs.util.DnsConfigSchedule
 import com.flashsphere.privatednsqs.util.DnsConfiguration
 import com.flashsphere.privatednsqs.util.DnsMode
@@ -23,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -36,11 +34,8 @@ class SettingsRepository @Inject constructor(
     val dataStore: DataStore<Preferences>,
     private val json: Json,
     @ComputeDispatcher private val computeDispatcher: CoroutineDispatcher,
+    private val appDatabase: AppDatabase,
 ) {
-    suspend fun getNextId(): Long {
-        return IdGenerator.getNextId(dataStore)
-    }
-
     suspend fun getNextImageId(): Long {
         return ImageIdGenerator.getNextId(dataStore)
     }
@@ -136,7 +131,7 @@ class SettingsRepository @Inject constructor(
     fun getDnsConfigScheduleFlow(): Flow<DnsConfigSchedule?> {
         return combine(
             getDnsScheduleFlow(),
-            getDnsProvidersFlow(),
+            appDatabase.dnsProviderDao().observeAll(),
         ) { schedule, dnsProviders ->
             if (schedule == null) return@combine null
 
@@ -221,29 +216,5 @@ class SettingsRepository @Inject constructor(
 
     suspend fun updateDnsToggleShortcut(value: Boolean) {
         return update(PreferenceKeys.DNS_TOGGLE_SHORTCUT, value)
-    }
-
-    fun getDnsProvidersFlow(): Flow<List<DnsProvider>> {
-        return getFlow(PreferenceKeys.DNS_PROVIDERS)
-            .map {
-                withContext(computeDispatcher) {
-                    runCatching { json.decodeFromString<List<DnsProvider>>(it) }
-                        .getOrElse { e ->
-                            Timber.e(e, "Failed to decode json")
-                            emptyList()
-                        }
-                }
-            }
-    }
-
-    suspend fun getDnsProviders(): List<DnsProvider> {
-        return getDnsProvidersFlow().first()
-    }
-
-    suspend fun updateDnsProviders(dnsProviders: List<DnsProvider>) {
-        val json = withContext(computeDispatcher) {
-            json.encodeToString(dnsProviders)
-        }
-        dataStore.update(PreferenceKeys.DNS_PROVIDERS, json)
     }
 }

@@ -1,6 +1,6 @@
 package com.flashsphere.privatednsqs.shortcut
 
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 
 interface ShortcutIdBuilder {
     fun buildDnsOffShortcutId(): String

@@ -10,7 +10,7 @@ import com.flashsphere.privatednsqs.activity.DnsAutoActivity
 import com.flashsphere.privatednsqs.activity.DnsOffActivity
 import com.flashsphere.privatednsqs.activity.DnsOnActivity
 import com.flashsphere.privatednsqs.activity.DnsToggleActivity
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.util.FileOperations
 import com.flashsphere.privatednsqs.util.iconsDir
 import dagger.hilt.android.qualifiers.ApplicationContext

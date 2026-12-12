@@ -11,8 +11,9 @@ import assertk.assertions.isEqualTo
 import assertk.fail
 import com.flashsphere.privatednsqs.BaseTest
 import com.flashsphere.privatednsqs.BuildConfig
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.repository.AppRepository
 import com.flashsphere.privatednsqs.repository.SettingsRepository
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.util.FileOperations
 import com.flashsphere.privatednsqs.util.LauncherIconManager
 import com.flashsphere.privatednsqs.util.iconsDir
@@ -25,9 +26,8 @@ import io.mockk.mockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -37,6 +37,7 @@ import kotlin.time.Duration.Companion.seconds
 class ShortcutManagerTest : BaseTest() {
     lateinit var context: Context
     lateinit var fileOperations: FileOperations
+    lateinit var appRepository: AppRepository
     lateinit var settingsRepository: SettingsRepository
     lateinit var launcherIconManager: LauncherIconManager
     lateinit var shortcutIdBuilder: ShortcutIdBuilder
@@ -59,6 +60,7 @@ class ShortcutManagerTest : BaseTest() {
             it.iconsDir.mkdirs()
         }
         fileOperations = mockk()
+        appRepository = mockk()
         settingsRepository = mockk()
         launcherIconManager = mockk<LauncherIconManager>().also {
             every { it.iconVisibleFlow } returns MutableStateFlow(true)
@@ -70,12 +72,8 @@ class ShortcutManagerTest : BaseTest() {
             coEvery { it.buildProviderShortcut(any(), any()) } returns mockk()
         }
         shortcutIdBuilder = ShortcutIdBuilderImpl()
-        shortcutManager = ShortcutManager(context, settingsRepository, launcherIconManager,
+        shortcutManager = ShortcutManager(context, appRepository, settingsRepository, launcherIconManager,
             shortcutIdBuilder, shortcutBuilder)
-    }
-
-    @After
-    fun tearDown() {
     }
 
     @Test
@@ -130,7 +128,7 @@ class ShortcutManagerTest : BaseTest() {
             showAuto = true,
             showToggle = true,
         )
-        runCurrent()
+        advanceUntilIdle()
 
         verify(exactly = 1) {
             ShortcutManagerCompat.getShortcuts(context, any())
@@ -195,7 +193,7 @@ class ShortcutManagerTest : BaseTest() {
             showAuto = true,
             showToggle = true,
         )
-        runCurrent()
+        advanceUntilIdle()
 
         verify(exactly = 1) {
             ShortcutManagerCompat.getShortcuts(context, any())
@@ -231,7 +229,7 @@ class ShortcutManagerTest : BaseTest() {
             shortcutEnabled = true,
             icon = null,
         ))
-        runCurrent()
+        advanceUntilIdle()
 
         verify(exactly = 1) {
             ShortcutManagerCompat.updateShortcuts(

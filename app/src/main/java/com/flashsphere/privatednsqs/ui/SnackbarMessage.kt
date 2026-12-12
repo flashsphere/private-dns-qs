@@ -3,7 +3,7 @@ package com.flashsphere.privatednsqs.ui
 import android.content.res.Resources
 import android.os.Parcelable
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import kotlinx.parcelize.Parcelize
 
 interface SnackbarMessage : Parcelable {
@@ -47,7 +47,6 @@ object WriteSecureSettingPermissionGrantedUsingShizuku : SnackbarMessage {
 
 @Parcelize
 data class DnsProviderDeleted(
-    val index: Int,
     val dnsProvider: DnsProvider,
 ) : SnackbarMessage {
     override fun getMessage(resources: Resources): String {

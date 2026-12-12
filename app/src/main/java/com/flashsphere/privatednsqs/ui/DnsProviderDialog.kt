@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.util.absolutePathIfExists
 import com.flashsphere.privatednsqs.util.iconsDir
 import com.flashsphere.privatednsqs.util.suspendRunCatching
@@ -100,15 +100,14 @@ fun AddDnsDialog(
 
 @Composable
 fun EditDnsDialog(
-    openDialog: MutableState<IndexedValue<DnsProvider>?>,
+    openDialog: MutableState<DnsProvider?>,
     getSuggestions: (text: String) -> Set<String>,
     validate: (hostname: String) -> Boolean,
     processIcon: suspend (uri: Uri) -> File?,
     toastActions: ToastActions,
-    updateDns: (index: Int, hostname: String, label: String?, iconFile: File?) -> Unit,
+    updateDns: (DnsProvider, hostname: String, label: String?, iconFile: File?) -> Unit,
 ) {
-    openDialog.value?.let {
-        val (index, dnsProvider) = it
+    openDialog.value?.let { dnsProvider ->
         DnsProviderDialog(
             initialHostname = dnsProvider.hostname,
             initialLabel = dnsProvider.label,
@@ -123,7 +122,7 @@ fun EditDnsDialog(
             toastActions = toastActions,
             onDismiss = { openDialog.value = null },
             onConfirm = { newHostname, newLabel, newIcon ->
-                updateDns(index, newHostname, newLabel, newIcon)
+                updateDns(dnsProvider, newHostname, newLabel, newIcon)
                 openDialog.value = null
             },
         )

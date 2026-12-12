@@ -1,14 +1,12 @@
 package com.flashsphere.privatednsqs
 
-import android.content.ContentResolver
-import android.content.Context
 import android.graphics.Bitmap
-import android.net.Uri
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.SavedStateHandle
 import com.flashsphere.privatednsqs.repository.SettingsRepository
 import com.flashsphere.privatednsqs.shortcut.ShortcutManager
-import com.flashsphere.privatednsqs.util.FileOperations
 import com.flashsphere.privatednsqs.util.ImageOperations
 import com.flashsphere.privatednsqs.util.PrivateDns
 import com.flashsphere.privatednsqs.util.iconsDir
@@ -19,23 +17,15 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Before
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.OutputStream
 
-@OptIn(ExperimentalSerializationApi::class)
 abstract class BaseViewModelTest : BaseTest() {
-    lateinit var context: Context
     lateinit var privateDns: PrivateDns
-    lateinit var contentResolver: ContentResolver
     lateinit var imageOperations: ImageOperations
     lateinit var shortcutManager: ShortcutManager
-    lateinit var json: Json
 
     @Before
     fun baseVmTestSetup() {
@@ -57,26 +47,8 @@ abstract class BaseViewModelTest : BaseTest() {
             }
         }
 
-        contentResolver = mockk<ContentResolver>().also {
-            every { it.openOutputStream(any(), any()) } answers {
-                val uri = arg<Uri>(0)
-                FileOutputStream(uri.toString())
-            }
-            every { it.openInputStream(any()) } answers {
-                val uri = arg<Uri>(0)
-                FileInputStream(uri.toString())
-            }
-        }
-
         privateDns = mockk<PrivateDns>().also {
             every { it.hasPermission() } returns false
-        }
-
-        context = mockk<Context>().also {
-            every { it.cacheDir } returns File(tempDir, "cache").apply { mkdirs() }
-            every { it.filesDir } returns File(tempDir, "data").apply { mkdirs() }
-            it.iconsDir.mkdirs()
-            every { it.contentResolver } returns contentResolver
         }
 
         shortcutManager = mockk<ShortcutManager>().also {
@@ -86,27 +58,30 @@ abstract class BaseViewModelTest : BaseTest() {
             every { it.disableShortcuts(any()) } just Runs
         }
 
-        json = Json {
-            ignoreUnknownKeys = true
-            exceptionsWithDebugInfo = true
-            encodeDefaults = true
-        }
+        context.iconsDir.mkdirs()
     }
 
     @After
-    fun tearDown() {
-        tempDir.deleteRecursively()
+    fun baseVmTestTearDown() {
+        context.cacheDir
+            .listFiles { file -> file.isFile && file.extension.equals("png", ignoreCase = true) }
+            ?.forEach { it.delete() }
+        context.iconsDir.deleteRecursively()
     }
 
-    fun createSettingsRepository(scope: CoroutineScope): SettingsRepository {
-        val dataStore = PreferenceDataStoreFactory.create(
+    fun createDataStore(scope: CoroutineScope): DataStore<Preferences> {
+        return PreferenceDataStoreFactory.create(
             scope = scope,
             produceFile = { File(context.filesDir, "settings.preferences_pb") }
         )
+    }
+
+    fun createSettingsRepository(scope: CoroutineScope): SettingsRepository {
         return SettingsRepository(
-            dataStore = dataStore,
+            dataStore = createDataStore(scope),
             json = json,
-            computeDispatcher = testDispatcher,
+            computeDispatcher = computeDispatcher,
+            appDatabase = appDatabase,
         )
     }
 
@@ -115,9 +90,10 @@ abstract class BaseViewModelTest : BaseTest() {
             context = context,
             json = json,
             privateDns = privateDns,
-            ioDispatcher = testDispatcher,
-            fileOperations = FileOperations(testDispatcher),
+            ioDispatcher = ioDispatcher,
+            fileOperations = fileOperations,
             imageOperations = imageOperations,
+            appRepository = appRepository,
             settingsRepository = settingsRepository,
             shortcutManager = shortcutManager,
             savedStateHandle = SavedStateHandle(),

@@ -2,7 +2,7 @@ package com.flashsphere.privatednsqs.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import coil3.imageLoader
+import coil3.ImageLoader
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -24,6 +24,7 @@ import kotlin.io.encoding.Base64
 
 @Singleton
 class FileOperations @Inject constructor(
+    private val imageLoader: ImageLoader,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     suspend fun write(input: InputStream, dest: File): Boolean = withContext(ioDispatcher) {
@@ -102,7 +103,7 @@ class FileOperations @Inject constructor(
             .memoryCacheKeyExtra("size", targetSizePx.toString())
             .build()
 
-        return when (val result = context.imageLoader.execute(request)) {
+        return when (val result = imageLoader.execute(request)) {
             is SuccessResult -> result.image.toBitmap()
             is ErrorResult -> {
                 Timber.e(result.throwable, "Failed to load image from %s", filePath)
