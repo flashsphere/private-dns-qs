@@ -1,30 +1,24 @@
 package com.flashsphere.privatednsqs.util
 
-import android.content.Context
 import android.text.format.DateFormat
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import com.flashsphere.privatednsqs.BaseTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@RunWith(AndroidJUnit4::class)
-class DnsConfigScheduleTest {
-    private lateinit var context: Context
+class DnsConfigScheduleTest : BaseTest() {
     private lateinit var originalLocale: Locale
     private val zoneId = ZoneId.systemDefault()
 
     @Before
     fun setUp() {
-        context = InstrumentationRegistry.getInstrumentation().targetContext
         originalLocale = Locale.getDefault()
         Locale.setDefault(Locale.US)
     }

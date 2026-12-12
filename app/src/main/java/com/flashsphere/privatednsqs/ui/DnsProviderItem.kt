@@ -32,7 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.flashsphere.privatednsqs.R
-import com.flashsphere.privatednsqs.datastore.DnsProvider
+import com.flashsphere.privatednsqs.room.DnsProvider
 import com.flashsphere.privatednsqs.ui.theme.AppTypography
 import com.flashsphere.privatednsqs.util.absolutePathIfExists
 import com.flashsphere.privatednsqs.util.iconsDir
@@ -44,13 +44,12 @@ import java.io.File
 @Composable
 fun DnsProviderItem(
     dnsProvider: DnsProvider,
-    index: Int,
     scope: ReorderableCollectionItemScope,
     onToggle: (checked: Boolean) -> Unit,
     canReorder: Boolean,
     onEdit: () -> Unit,
     onReorder: () -> Unit,
-    onDelete: (index: Int) -> Unit,
+    onDelete: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -65,7 +64,7 @@ fun DnsProviderItem(
     SwipeToDismissBox(
         state = dismissState,
         backgroundContent = { SwipeToDismissBackground(dismissState) },
-        onDismiss = { onDelete(index) },
+        onDismiss = { onDelete() },
     ) {
         Row(modifier = Modifier
             .background(MaterialTheme.colorScheme.surface)

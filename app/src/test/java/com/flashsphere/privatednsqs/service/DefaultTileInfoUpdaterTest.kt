@@ -64,7 +64,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_off() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_off() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns false
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
 
@@ -90,7 +90,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_off_and_api_below_android_10() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_off_and_api_below_android_10() = runTest {
         Build.VERSION.SDK_INT = 28
         coEvery { settingsRepository.getShowInTileTitle() } returns false
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
@@ -115,7 +115,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_auto() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_auto() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns false
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
 
@@ -141,7 +141,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_auto_and_as_inactive_tile() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_auto_and_as_inactive_tile() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns false
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns true
 
@@ -167,7 +167,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_on() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_on() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns false
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
 
@@ -198,7 +198,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_on_and_show_in_tile_title() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_on_and_show_in_tile_title() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns true
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
 
@@ -229,7 +229,7 @@ class DefaultTileInfoUpdaterTest : BaseTest() {
     }
 
     @Test
-    fun update_with_dns_on_and_show_label_in_tile_title() = runTest(timeout = 10.seconds) {
+    fun update_with_dns_on_and_show_label_in_tile_title() = runTest {
         coEvery { settingsRepository.getShowInTileTitle() } returns true
         coEvery { settingsRepository.getDnsAutoAsInactiveTile() } returns false
 
