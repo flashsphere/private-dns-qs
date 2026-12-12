@@ -3,6 +3,7 @@ package com.flashsphere.privatednsqs.room
 import android.os.Parcelable
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
+import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import com.flashsphere.privatednsqs.room.DnsProvider.Companion.TABLE_NAME
 import kotlinx.parcelize.Parcelize
@@ -10,7 +11,12 @@ import kotlinx.serialization.Serializable
 
 @Parcelize
 @Serializable
-@Entity(tableName = TABLE_NAME)
+@Entity(
+    tableName = TABLE_NAME,
+    indices = [
+        Index(value = ["hostname", "position"])
+    ],
+)
 data class DnsProvider(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,

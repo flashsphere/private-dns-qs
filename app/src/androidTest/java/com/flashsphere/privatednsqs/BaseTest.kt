@@ -41,7 +41,7 @@ abstract class BaseTest {
     lateinit var testContext: Context
     lateinit var ioDispatcher: CoroutineDispatcher
     lateinit var computeDispatcher: CoroutineDispatcher
-    private lateinit var appDatabase: AppDatabase
+    lateinit var appDatabase: AppDatabase
     lateinit var appRepository: AppRepository
     lateinit var imageLoader: ImageLoader
     lateinit var imageOperations: ImageOperations
@@ -72,7 +72,7 @@ abstract class BaseTest {
         appDatabase = createAppDatabase(context, ioDispatcher)
         appRepository = AppRepository(appDatabase)
 
-        settingsRepository = SettingsRepository(dataStore, json, computeDispatcher, appDatabase)
+        settingsRepository = SettingsRepository(dataStore)
 
         imageLoader = ApplicationModule.provideImageLoader(context, ioDispatcher)
         imageOperations = ImageOperations(context, imageLoader)
@@ -90,20 +90,20 @@ abstract class BaseTest {
         tempDir.deleteRecursively()
     }
 
-    private fun createAppDatabase(context: Context, dispatcher: CoroutineDispatcher): AppDatabase {
+    private fun createAppDatabase(context: Context = this.context, dispatcher: CoroutineDispatcher = ioDispatcher): AppDatabase {
         return Room.inMemoryDatabaseBuilder<AppDatabase>(context)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(dispatcher)
             .build()
     }
 
-    protected fun createDataStoreScope(dispatcher: CoroutineDispatcher): CoroutineScope {
+    protected fun createDataStoreScope(dispatcher: CoroutineDispatcher = ioDispatcher): CoroutineScope {
         return CoroutineScope(dispatcher + SupervisorJob())
     }
 
     protected fun createDataStore(
-        directory: File,
-        coroutineScope: CoroutineScope,
+        directory: File = tempDir,
+        coroutineScope: CoroutineScope = dataStoreScope,
         migrations: List<DataMigration<Preferences>> = emptyList(),
     ): DataStore<Preferences> {
         return PreferenceDataStoreFactory.create(
