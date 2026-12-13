@@ -110,6 +110,12 @@ class PrivateDnsTileService : TileService() {
         val intent = MainActivity.getIntent(this, snackbarMessage)
         val pendingIntent = PendingIntentActivityWrapper(this, R.id.start_main_activity_request_code,
             intent, FLAG_UPDATE_CURRENT, false)
-        TileServiceCompat.startActivityAndCollapse(this, pendingIntent)
+        if (!isLocked) {
+            TileServiceCompat.startActivityAndCollapse(this, pendingIntent)
+        } else {
+            unlockAndRun {
+                TileServiceCompat.startActivityAndCollapse(this, pendingIntent)
+            }
+        }
     }
 }
