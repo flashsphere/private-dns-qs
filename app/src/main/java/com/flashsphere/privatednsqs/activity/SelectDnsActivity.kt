@@ -85,7 +85,7 @@ class SelectDnsActivity : BaseActivity() {
 
     private fun openApp(message: SnackbarMessage? = null) {
         MainActivity.startActivity(this, message)
-        finish()
+        finishAndRemoveTask()
     }
 
     companion object {
