@@ -2,6 +2,7 @@ package com.flashsphere.privatednsqs.datastore
 
 import android.provider.Settings
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
@@ -75,6 +76,36 @@ class SettingsMigrationTest : BaseTest() {
 
         val dnsProviders = appRepository.getDnsProviders()
         assertThat(dnsProviders).isEmpty()
+    }
+
+    @Test
+    fun migrate_existing_int_id_seq() = runTest {
+        val migration = SettingsMigration(context, json, appRepository)
+
+        val legacyKey = intPreferencesKey(@Suppress("DEPRECATION") PreferenceKeys.ID_SEQUENCE.name)
+        val existingIdSeq = 10
+
+        settingsRepository.dataStore.edit {
+            it[PreferenceKeys.VERSION.key] = 2
+            it[legacyKey] = existingIdSeq
+        }
+
+        dataStoreScope.coroutineContext.job.cancelAndJoin()
+
+        dataStoreScope = createDataStoreScope()
+        dataStore = createDataStore(migrations = listOf(migration))
+
+        val prefs = dataStore.data.first()
+        assertThat(prefs[PreferenceKeys.VERSION.key]).isEqualTo(PreferenceKeys.VERSION.defaultValue)
+
+        appRepository.addDnsProvider(DnsProvider(hostname = "dns.google"))
+        val dnsProviders = appRepository.getDnsProviders()
+        assertThat(dnsProviders).hasSize(1)
+        with(dnsProviders[0]) {
+            assertThat(id).isEqualTo(existingIdSeq.toLong() + 1)
+            assertThat(hostname).isEqualTo("dns.google")
+            assertThat(position).isEqualTo(1)
+        }
     }
 
     @Test

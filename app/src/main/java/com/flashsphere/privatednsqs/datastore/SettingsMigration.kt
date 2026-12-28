@@ -37,10 +37,7 @@ class SettingsMigration(
         }
 
         if (mutablePrefs.contains(PreferenceKeys.ID_SEQUENCE)) {
-            mutablePrefs[PreferenceKeys.ID_SEQUENCE]?.let {
-                appRepository.migrateDnsProviderSequence(it)
-            }
-            mutablePrefs.remove(PreferenceKeys.ID_SEQUENCE)
+            migrateIdSequence(mutablePrefs)
         }
 
         if (mutablePrefs.contains(PreferenceKeys.DNS_PROVIDERS)) {
@@ -57,6 +54,13 @@ class SettingsMigration(
 
         mutablePrefs[PreferenceKeys.VERSION.key] = PreferenceKeys.VERSION.defaultValue
         return mutablePrefs.toPreferences()
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun migrateIdSequence(mutablePrefs: MutablePreferences) {
+        val id = (mutablePrefs.asMap()[PreferenceKeys.ID_SEQUENCE] as? Number)?.toLong() ?: return
+        appRepository.migrateDnsProviderSequence(id)
+        mutablePrefs.remove(PreferenceKeys.ID_SEQUENCE)
     }
 
     @Suppress("DEPRECATION")
