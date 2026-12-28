@@ -1,6 +1,6 @@
 [versions]
-appVersionCode = "67"
-appVersionName = "3.7"
+appVersionCode = "68"
+appVersionName = "4.0"
 androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
 androidxCore = "1.20.0"
