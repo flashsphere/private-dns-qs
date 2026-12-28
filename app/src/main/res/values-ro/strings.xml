@@ -58,4 +58,18 @@
     <string name="pin_to_home">Adaugă pe ecranul de pornire</string>
     <string name="launcher_icon_no_app_shortcuts">Scurtăturile pentru aplicație nu sunt disponibile atunci când pictograma lansatorului este dezactivată. Poți să adaugi în continuare scurtături pe ecranul de pornire.\nPentru a activa scurtăturile aplicației, activează pictograma lansatorului apăsând pe pictograma din colțul din dreapta sus.</string>
     <string name="shortcut_limit_warning" tools:ignore="PluralsCandidate">Majoritatea lansatoarelor afișează un număr maxim de %1$d scurtături. Numărul de scurtături selectate: %2$d.</string>
+    <string name="grant">Acordă</string>
+    <string name="permission_ignore_battery">Ignoră optimizările pentru baterie</string>
+    <string name="permission_notification">Notificări</string>
+    <string name="permissions">Permisiuni</string>
+    <string name="select_time">Selectează data și ora</string>
+    <string name="select_duration">Selectează durata</string>
+    <string name="quoted_text">„%1$s”</string>
+    <string name="dns_schedule_channel_name">Program DNS</string>
+    <string name="dns_schedule_channel_desc">Afișează revenirile și comenzile DNS programate</string>
+    <string name="reverting_to">Se revine la %1$s la %2$s</string>
+    <string name="revert_now">Revino acum</string>
+    <string name="permission_ignore_battery_desc">Ajută la asigurarea faptului că revenirile DNS programate se execută la timp. Aplicația rămâne inactivă, așadar impactul asupra bateriei este minim.</string>
+    <string name="permission_ignore_battery_help">Deschide „Utilizare baterie aplicație” și alege „Nerestricționată”</string>
+    <string name="permission_notification_desc">Afișează când va avea efect revenirea DNS programată, cât timp una este în așteptare.</string>
 </resources>
