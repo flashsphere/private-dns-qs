@@ -59,4 +59,17 @@
     <string name="launcher_icon_no_app_shortcuts">停用啟動器圖示時無法使用應用程式捷徑，您仍可將其釘選至主畫面。\n如要啟用圖示，請輕觸右上角。</string>
     <string name="shortcut_limit_warning" tools:ignore="PluralsCandidate">啟動器最多顯示 %1$d 個捷徑，目前選取 %2$d。</string>
     <string name="quoted_text">「%1$s」</string>
+    <string name="dns_schedule_channel_name">DNS 排程</string>
+    <string name="dns_schedule_channel_desc">顯示安排的 DNS 回溯與控制</string>
+    <string name="reverting_to">從 %2$s 回復至 %1$s</string>
+    <string name="revert_now">立即回復</string>
+    <string name="select_duration">選擇間隔</string>
+    <string name="select_time">選擇時間</string>
+    <string name="permissions">權限</string>
+    <string name="permission_notification">通知</string>
+    <string name="permission_notification_desc">顯示您安排的 DNS 回溯生效時間與作業狀態。</string>
+    <string name="permission_ignore_battery">停用電池效能最佳化</string>
+    <string name="permission_ignore_battery_desc">確保 DNS 回溯排程正常運作。\n應用程式處於閒置狀態，耗電量極低。</string>
+    <string name="permission_ignore_battery_help">開啟「應用程式電池用量」並選擇「無限制」</string>
+    <string name="grant">授予</string>
 </resources>
